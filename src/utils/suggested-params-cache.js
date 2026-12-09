@@ -25,21 +25,21 @@ import { SUGGESTED_PARAMS_TTL, TRANSACTION_LIMITS } from '../constants.js'
  * @typedef {Object} ParamsCacheOptions
  * @property {number} [ttl] - Milliseconds a fetched set of parameters is reused (default: 4_000).
  * @property {number} [validityRounds] - How many rounds after the current one a new transaction stays valid (default: 50).
- * @property {boolean} [flatFee] - Whether fees are set explicitly instead of computed per byte (default: true).
+ * @property {boolean} [flatFee=true] - Whether fees are set explicitly instead of computed per byte.
  */
 
 /**
  * A set of suggested parameters remembered together with the moment it was fetched.
  *
  * @typedef {Object} ParamsEntry
- * @property {SuggestedParams} params - The parameters returned by the node.
+ * @property {SuggestedParams} params — The parameters returned by the node.
  * @property {number} fetchedAt - The unix timestamp, in milliseconds, of the fetch.
  */
 
 /**
  * Counters that show how well the cache spares the node from repeated requests.
  *
- * @typedef {Object} CacheStatistics
+ * @typedef {object} CacheStatistics
  * @property {number} hits - How many lookups were answered from memory.
  * @property {number} misses - How many lookups had to ask the node.
  */
@@ -47,23 +47,25 @@ import { SUGGESTED_PARAMS_TTL, TRANSACTION_LIMITS } from '../constants.js'
 /**
  * Keeps the node's suggested transaction parameters in memory for a few seconds, so building a group
  * of transactions doesn't hit the node once per transaction.
+ * Reference: [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)
  */
 export default class SuggestedParamsCache {
   /**
    * Creates an empty cache bound to a node client.
    *
    * @param {AlgodClient} algod - The client used to refresh the parameters.
-   * @param {ParamsCacheOptions} [options] - Tuning for freshness and validity windows.
+   * @param {ParamsCacheOptions | undefined} options - Tuning for freshness and validity windows.
    */
   constructor (algod, options = {}) {
     /** @private */
+
     this._algod = algod
 
     /**
      * The validated tuning values of this cache.
      *
      * @protected
-     * @type {ParamsCacheOptions}
+     * @type {Object}
      */
     this._options = options
 
@@ -71,15 +73,14 @@ export default class SuggestedParamsCache {
      * The last parameters fetched from the node together with their age.
      *
      * @protected
-     * @type {ParamsEntry | undefined}
+     * @type {ParamsEntry | null}
      */
-    this._entry = undefined
+    this._entry = null
 
     /**
      * An in-flight refresh shared by concurrent callers, so a burst of lookups makes a single request.
      *
      * @protected
-     * @type {Promise<SuggestedParams> | undefined}
      */
     this._refreshing = undefined
 
@@ -87,7 +88,7 @@ export default class SuggestedParamsCache {
      * Running totals of cache hits and misses, reset by {@link clear}.
      *
      * @protected
-     * @type {CacheStatistics}
+     * @type {{ hits: number, misses: number }}
      */
     this._stats = { hits: 0, misses: 0 }
 
@@ -95,7 +96,6 @@ export default class SuggestedParamsCache {
      * The round reported by the most recent refresh; used to detect a node that has stopped advancing.
      *
      * @protected
-     * @type {bigint | undefined}
      */
     this._lastSeenRound = undefined
   }
@@ -103,7 +103,7 @@ export default class SuggestedParamsCache {
   /**
    * The hit and miss counters collected since the cache was created or cleared.
    *
-   * @type {CacheStatistics}
+   * @type {{ hits: number, misses: number }}
    */
   get stats () {
     return { ...this._stats }
@@ -112,7 +112,7 @@ export default class SuggestedParamsCache {
   /**
    * Returns suggested parameters, refreshing them only if the cached copy has expired.
    *
-   * @returns {Promise<SuggestedParams>} Parameters with the first and last valid rounds already applied.
+   * @returns {Promise<import('algosdk').SuggestedParams>} Parameters with the first and last valid rounds already applied.
    */
   async get () {
     const ttl = this._options.ttl ?? SUGGESTED_PARAMS_TTL
@@ -140,7 +140,7 @@ export default class SuggestedParamsCache {
   /**
    * Drops the cached parameters and the statistics.
    *
-   * @returns {void} Returns once the next lookup is guaranteed to reach the node.
+   * @returns {void}
    */
   clear () {
     this._entry = undefined
@@ -152,7 +152,7 @@ export default class SuggestedParamsCache {
    *
    * @protected
    * @param {SuggestedParams} params - The parameters as received from the node.
-   * @returns {SuggestedParams} A copy with the last valid round and the flat-fee flag set.
+   * @returns {import('algosdk').SuggestedParams} A copy with the last valid round and the flat-fee flag set.
    */
   _withWindow (params) {
     const span = Math.min(this._options.validityRounds ?? 50, TRANSACTION_LIMITS.maxValidityWindow)
