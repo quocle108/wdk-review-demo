@@ -4,4 +4,6 @@ jobs:
   review:
     uses: quocle108/wdk-review-action/.github/workflows/review.yml@v1
     permissions: { contents: read, pull-requests: write }
-    with: { model-repo: quocle108/wdk-review-demo }   # until wdk-review-action has its own model release
+    with:
+      model-repo: quocle108/wdk-review-demo   # until wdk-review-action has its own model release
+      comments: false                         # warnings only (what a fork PR falls back to)
