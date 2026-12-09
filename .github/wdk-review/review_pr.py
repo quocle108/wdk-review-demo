@@ -8,7 +8,9 @@ Steps:
   1. git diff -> changed files and changed line numbers (only src/**/*.js, index.js, test*/**/*.test.js)
   2. cut each changed file into chunks exactly like the training data (chunks.py), keep chunks that touch a changed line
   3. ask the model (Ollama, raw prompt = the training format, JSON schema forced) about each chunk
-  4. print GitHub annotations (warnings on the PR's lines), write a summary table and findings.json
+  4. post one PR review: a short comment per finding on its line, "**[R3](rule link)** message" (with --pr and
+     GITHUB_TOKEN; the bot's older comments are deleted first). Findings GitHub can't comment on (line outside the
+     diff, or no write permission, e.g. a fork PR) become plain warnings. Also a summary table and findings.json.
 Only standard Python 3 is needed (no pip install). Exit code: 0, or 1 with --fail-on-findings when anything is found.
 """
 import argparse, json, os, re, subprocess, sys, time, urllib.request
@@ -53,6 +55,60 @@ def changed_lines(base, head):
     return out
 
 
+def commentable_lines(base, head):
+    """{path: new-side line numbers GitHub accepts review comments on} = the lines shown in the PR diff (3 lines context)."""
+    out = {}
+    for path in sh("git", "diff", "--name-only", "--diff-filter=AMR", f"{base}...{head}").split():
+        lines = set()
+        for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", sh("git", "diff", f"{base}...{head}", "--", path), re.M):
+            start, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+            lines |= set(range(start, start + n))
+        out[path] = lines
+    return out
+
+
+MARK = "<!-- wdk-review -->"   # marks the bot's own comments, so a new run can remove the old ones
+
+
+def gh_api(method, path, body=None):
+    url = os.environ.get("GITHUB_API_URL", "https://api.github.com") + path
+    req = urllib.request.Request(url, json.dumps(body).encode() if body is not None else None, method=method, headers={
+        "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = r.read()
+        return json.loads(data) if data else None
+
+
+def comment_body(f):
+    body = f"**[{f['rule']}]({f['url']})** {f['message']}"
+    if f["suggestion"].strip():
+        body += f"\n`{f['suggestion'].strip()}`"
+    return body + "\n" + MARK
+
+
+def post_review(args, findings):
+    """Delete the bot's old comments, post the new ones as one review. Returns the findings it could NOT post."""
+    repo, pr = os.environ["GITHUB_REPOSITORY"], args.pr
+    page = 1
+    while True:   # old comments of this bot
+        old = gh_api("GET", f"/repos/{repo}/pulls/{pr}/comments?per_page=100&page={page}")
+        for c in old:
+            if MARK in (c.get("body") or ""):
+                gh_api("DELETE", f"/repos/{repo}/pulls/comments/{c['id']}")
+        if len(old) < 100:
+            break
+        page += 1
+    ok = commentable_lines(args.base, args.head)
+    inline = [f for f in findings if f["line"] in ok.get(f["file"], ())]
+    rest = [f for f in findings if f not in inline]
+    if inline:
+        gh_api("POST", f"/repos/{repo}/pulls/{pr}/reviews", {
+            "commit_id": sh("git", "rev-parse", args.head).strip(), "event": "COMMENT", "body": "",
+            "comments": [{"path": f["file"], "line": f["line"], "side": "RIGHT", "body": comment_body(f)} for f in inline]})
+    return rest
+
+
 def all_files():
     return {p: None for p in sh("git", "ls-files").split() if C.kind_of(p)}
 
@@ -93,6 +149,7 @@ def main():
     p.add_argument("--max-chunks", type=int, default=300, help="safety limit for huge PRs")
     p.add_argument("--out", default="wdk-review-findings.json")
     p.add_argument("--fail-on-findings", action="store_true")
+    p.add_argument("--pr", type=int, help="pull request number: post findings as review comments (needs GITHUB_TOKEN)")
     args = p.parse_args()
 
     if args.files:
@@ -139,10 +196,16 @@ def main():
         print(f"  [{n}/{len(todo)}] {path}:{c['start']} {c['kind']}  {len(got)} finding(s)  {time.time() - t:.1f}s", flush=True)
 
     findings.sort(key=lambda f: (f["file"], f["line"]))
-    for f in findings:
+    plain = findings
+    if args.pr and args.base and os.environ.get("GITHUB_TOKEN"):
+        try:
+            plain = post_review(args, findings)
+            print(f"posted {len(findings) - len(plain)} review comment(s)")
+        except Exception as e:   # e.g. a fork PR (read-only token): fall back to warnings
+            print(f"could not post review comments ({e}); showing warnings instead")
+    for f in plain:   # plain-text warnings: annotations can't hold links
         skill = "wdk-review-jsdocs" if f["kind"] == "jsdoc" else "wdk-review-tests"
         text = f["message"] + (f"\nSuggestion: {f['suggestion'].strip()}" if f["suggestion"].strip() else "")
-        text += f"\nRule: {f['url']}"
         print(f"::warning file={f['file']},line={f['line']},title={skill} {f['rule']}::{esc(text)}")
     json.dump(findings, open(args.out, "w"), indent=1)
 
