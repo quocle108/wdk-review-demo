@@ -32,7 +32,7 @@ import { SUGGESTED_PARAMS_TTL, TRANSACTION_LIMITS } from '../constants.js'
  * A set of suggested parameters remembered together with the moment it was fetched.
  *
  * @typedef {Object} ParamsEntry
- * @property {SuggestedParams} params - The parameters returned by the node.
+ * @property {import("algosdk").SuggestedParams} params - The parameters returned by the node.
  * @property {number} fetchedAt - The unix timestamp, in milliseconds, of the fetch.
  */
 
@@ -47,6 +47,7 @@ import { SUGGESTED_PARAMS_TTL, TRANSACTION_LIMITS } from '../constants.js'
 /**
  * Keeps the node's suggested transaction parameters in memory for a few seconds, so building a group
  * of transactions doesn't hit the node once per transaction.
+ * Reference: [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)
  */
 export default class SuggestedParamsCache {
   /**
@@ -57,6 +58,7 @@ export default class SuggestedParamsCache {
    */
   constructor (algod, options = {}) {
     /** @private */
+
     this._algod = algod
 
     /**
@@ -71,9 +73,9 @@ export default class SuggestedParamsCache {
      * The last parameters fetched from the node together with their age.
      *
      * @protected
-     * @type {ParamsEntry | undefined}
+     * @type {ParamsEntry | null}
      */
-    this._entry = undefined
+    this._entry = null
 
     /**
      * An in-flight refresh shared by concurrent callers, so a burst of lookups makes a single request.
@@ -87,7 +89,6 @@ export default class SuggestedParamsCache {
      * Running totals of cache hits and misses, reset by {@link clear}.
      *
      * @protected
-     * @type {CacheStatistics}
      */
     this._stats = { hits: 0, misses: 0 }
 
@@ -103,7 +104,7 @@ export default class SuggestedParamsCache {
   /**
    * The hit and miss counters collected since the cache was created or cleared.
    *
-   * @type {CacheStatistics}
+   * @type {{ hits: number, misses: number }}
    */
   get stats () {
     return { ...this._stats }
@@ -140,7 +141,7 @@ export default class SuggestedParamsCache {
   /**
    * Drops the cached parameters and the statistics.
    *
-   * @returns {void} Returns once the next lookup is guaranteed to reach the node.
+   * @returns {void}
    */
   clear () {
     this._entry = undefined

@@ -25,7 +25,7 @@ import { GroupLimitError } from './errors.js'
 /**
  * A transfer of native algos between two accounts inside an atomic group.
  *
- * @typedef {Object} PaymentLeg
+ * @typedef {object} PaymentLeg
  * @property {'pay'} kind - Marks the leg as a plain algo payment.
  * @property {string} from - The paying account.
  * @property {string} to - The receiving account.
@@ -49,7 +49,7 @@ import { GroupLimitError } from './errors.js'
  * @typedef {Object} AppCallLeg
  * @property {'appl'} kind - Marks the leg as an application call.
  * @property {string} from - The account invoking the application.
- * @property {bigint} appId - The application to call.
+ * @property {bigint} appId — The application to call.
  * @property {Uint8Array[]} [args] - The raw application arguments, in order.
  * @property {bigint[]} [foreignAssets] - Assets the program needs to read.
  */
@@ -63,7 +63,7 @@ import { GroupLimitError } from './errors.js'
 /**
  * Settings that let one participant pay the minimum fees of other legs so they can be sent with a zero fee.
  *
- * @typedef {Object} FeePooling
+ * @typedef {object} FeePooling
  * @property {string} payer - The account that covers the fees of the whole group.
  * @property {number} coveredLegs - How many legs, besides the payer's own, are paid for by the payer.
  */
@@ -79,6 +79,7 @@ import { GroupLimitError } from './errors.js'
 /**
  * Collects the legs of an atomic transfer and turns them into a group where every transaction
  * either confirms together with the others or not at all.
+ * Reference: [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559)
  */
 export default class AtomicGroupBuilder {
   /**
@@ -88,6 +89,7 @@ export default class AtomicGroupBuilder {
    */
   constructor (paramsCache) {
     /** @private */
+
     this._paramsCache = paramsCache
 
     /**
@@ -102,7 +104,7 @@ export default class AtomicGroupBuilder {
      * Fee pooling settings; when empty every leg pays its own minimum fee.
      *
      * @protected
-     * @type {FeePooling | undefined}
+     * @type {{ payer: string, coveredLegs: number } | undefined}
      */
     this._pooling = undefined
 
@@ -118,9 +120,9 @@ export default class AtomicGroupBuilder {
      * A 32-byte lease that stops the same group from being submitted twice in one validity window.
      *
      * @protected
-     * @type {Uint8Array | undefined}
+     * @type {Uint8Array | null}
      */
-    this._lease = undefined
+    this._lease = null
 
     /**
      * A note attached to the first leg, for example an invoice reference.
@@ -131,11 +133,7 @@ export default class AtomicGroupBuilder {
     this._memo = undefined
   }
 
-  /**
-   * The number of legs currently in the group.
-   *
-   * @type {number}
-   */
+  /** @type {number} */
   get size () {
     return this._legs.length
   }
@@ -162,7 +160,7 @@ export default class AtomicGroupBuilder {
    * Makes one account pay the fees of the other legs, which then carry a zero fee.
    *
    * @param {FeePooling} pooling - Who pays and how many legs are covered.
-   * @returns {AtomicGroupBuilder} This builder, so calls can be chained.
+   * @returns {Object} This builder, so calls can be chained.
    */
   poolFees (pooling) {
     this._pooling = pooling
@@ -199,7 +197,7 @@ export default class AtomicGroupBuilder {
   /**
    * Turns the legs into unsigned transactions that share one group id.
    *
-   * @returns {Promise<BuiltGroup>} The grouped transactions and the id that ties them together.
+   * @returns {Promise<{ transactions: AlgoTransaction[], groupId: Uint8Array }>} The grouped transactions and the id that ties them together.
    */
   async build () {
     if (this._built) {

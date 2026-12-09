@@ -31,7 +31,7 @@ import { FeeLimitError, SignerUnavailableError } from './errors.js'
 /**
  * The ed25519 key material derived for one account.
  *
- * @typedef {Object} AlgorandKeyPair
+ * @typedef {Object} TmpAlgorandKeyPair
  * @property {Uint8Array} publicKey - The 32-byte ed25519 public key that the address encodes.
  * @property {Uint8Array} secretKey - The 64-byte ed25519 secret key, wiped by {@link dispose}.
  */
@@ -51,7 +51,7 @@ import { FeeLimitError, SignerUnavailableError } from './errors.js'
  * @property {bigint} appId - The application to call.
  * @property {Uint8Array[]} [args] - The raw arguments passed to the program.
  * @property {bigint[]} [foreignAssets] - Assets the program must be able to read.
- * @property {'noop' | 'optin' | 'closeout'} [onComplete] - What happens to the account's local state after the call (default: 'noop').
+ * @property {'noop' | 'optin' | 'closeout'} [onComplete='noop'] - What happens to the account's local state after the call.
  */
 
 /**
@@ -63,8 +63,6 @@ import { FeeLimitError, SignerUnavailableError } from './errors.js'
  */
 
 /**
- * The hardened account level of the derivation path; zero selects the first account of a seed.
- *
  * @typedef {number} AccountIndex
  */
 
@@ -79,7 +77,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    *
    * @param {Uint8Array} seed - The wallet's master seed.
    * @param {AccountIndex} index - The account number within the BIP-44 tree.
-   * @param {AlgorandWalletConfig} [config] - The node and fee settings.
+   * @param {AlgorandWalletConfig | undefined} config - The node and fee settings.
    */
   constructor (seed, index, config = {}) {
     const keyPair = WalletAccountAlgorand._derive(seed, index)
@@ -94,12 +92,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
      */
     this._keyPair = keyPair
 
-    /**
-     * The derivation path the keys came from, e.g. "m/44'/283'/0'/0'/0'".
-     *
-     * @protected
-     * @type {string}
-     */
+    /** @protected @type {string} */
     this._path = `${BIP44_ALGORAND_PREFIX}/${index}'/0'/0'`
 
     /**
@@ -110,12 +103,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
      */
     this._rekeyIntent = undefined
 
-    /**
-     * The outcome of the last atomic group this account submitted.
-     *
-     * @protected
-     * @type {SubmittedGroup | undefined}
-     */
+    /** @protected @type {SubmittedGroup | undefined} */
     this._lastGroup = undefined
 
     /**
@@ -130,9 +118,9 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
      * The account number inside the derivation tree, copied for logging and key rotation.
      *
      * @protected
-     * @type {AccountIndex | undefined}
+     * @type {AccountIndex | null}
      */
-    this._accountIndex = undefined
+    this._accountIndex = null
   }
 
   /**
@@ -149,8 +137,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    *
    * @param {AlgorandTransaction} tx - The recipient, amount and optional note.
    * @returns {Promise<TransactionResult>} The transaction id and the fee paid.
-   * @throws {FeeLimitError} If the fee exceeds the configured transfer limit.
-   * @throws {SignerUnavailableError} If the account has been disposed.
+   * @throws {FeeLimitError} If the fee exceeds the configured transfer limit, or the account has been disposed.
    */
   async sendTransaction (tx) {
     const result = await this._submit([{ kind: 'pay', from: await this.getAddress(), to: tx.to, microalgos: BigInt(tx.value) }])
@@ -180,7 +167,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    * Calls an application with the given arguments.
    *
    * @param {AppCallOptions} options - The application, its arguments and the referenced assets.
-   * @returns {Promise<TransactionResult>} The id of the application call and its fee.
+   * @returns {Promise<import('@tetherto/wdk-wallet').TransactionResult>} The id of the application call and its fee.
    * @throws {SignerUnavailableError} If the account has been disposed.
    */
   async callApp (options) {
@@ -207,7 +194,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
   /**
    * Wipes the secret key from memory.
    *
-   * @returns {void} Returns once the key bytes are zeroed and signing is no longer possible.
+   * @returns {void}
    */
   dispose () {
     this._keyPair?.secretKey.fill(0)
@@ -246,7 +233,6 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
     return this._lastGroup
   }
 
-  /** @private */
   static _derive (seed, index) {
     const material = algosdk.mnemonicToSecretKey(algosdk.secretKeyToMnemonic(seed.slice(0, 32)))
 

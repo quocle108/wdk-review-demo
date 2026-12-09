@@ -27,7 +27,7 @@ import { IndexerUnavailableError } from '../errors.js'
  * @typedef {Object} IndexerClientConfig
  * @property {string} url - The base url of the indexer service.
  * @property {string} [token] - The API key some hosted indexers require; omitted for public endpoints.
- * @property {number} [pageSize] - How many records each page request asks for (default: 100).
+ * @property {number} [pageSize=100] - How many records each page request asks for.
  */
 
 /**
@@ -43,7 +43,7 @@ import { IndexerUnavailableError } from '../errors.js'
 /**
  * A confirmed payment or asset transfer flattened into the fields a transaction list shows.
  *
- * @typedef {Object} TransferRecord
+ * @typedef {object} TransferRecord
  * @property {string} txId - The identifier of the transfer transaction.
  * @property {string} sender - The address that signed the transfer.
  * @property {string} receiver - The address that received the funds.
@@ -62,7 +62,7 @@ import { IndexerUnavailableError } from '../errors.js'
 /**
  * The indexed round observed during the last health poll and when it was taken.
  *
- * @typedef {Object} IndexerLag
+ * @typedef {object} IndexerLag
  * @property {bigint} indexedRound - The newest round the indexer has processed.
  * @property {number} observedAt - When the round was read, as a unix timestamp in milliseconds.
  */
@@ -74,7 +74,7 @@ export default class IndexerClient {
   /**
    * Creates an indexer reader.
    *
-   * @param {IndexerClientConfig} config - The indexer endpoint and paging preferences.
+   * @param {Object} config - The indexer endpoint and paging preferences.
    */
   constructor (config) {
     /**
@@ -89,7 +89,7 @@ export default class IndexerClient {
      * The sdk indexer instance; stays empty until the first query is made.
      *
      * @protected
-     * @type {Indexer | undefined}
+     * @type {import('algosdk').Indexer | undefined}
      */
     this._indexer = undefined
 
@@ -105,9 +105,9 @@ export default class IndexerClient {
      * How far behind the chain tip the indexer was the last time its health was polled.
      *
      * @protected
-     * @type {IndexerLag | undefined}
+     * @type {IndexerLag | null}
      */
-    this._lag = undefined
+    this._lag = null
 
     /**
      * The query used for the previous page, kept so the next page asks for the same records.
@@ -122,7 +122,7 @@ export default class IndexerClient {
    * Builds the sdk indexer on demand.
    *
    * @protected
-   * @returns {Indexer} The shared indexer instance bound to the configured endpoint.
+   * @returns {import("algosdk").Indexer} The shared indexer instance bound to the configured endpoint.
    */
   _getIndexer () {
     if (!this._indexer) {
@@ -150,8 +150,7 @@ export default class IndexerClient {
    * Continues the listing started by the most recent {@link getTransfers} call.
    *
    * @returns {Promise<TransferRecord[]>} The following page, or an empty list once every record was returned.
-   * @throws {IndexerUnavailableError} If no listing has been started with getTransfers yet.
-   * @throws {IndexerUnavailableError} If the indexer can't answer the request.
+   * @throws {IndexerUnavailableError} If no listing has been started with getTransfers yet, or the indexer can't answer the request.
    */
   async getNextTransfers () {
     if (!this._lastQuery) {
@@ -190,7 +189,7 @@ export default class IndexerClient {
    *
    * @protected
    * @param {TransferQuery} query - The filters applied to the search.
-   * @param {string} [next] - The page token returned by the previous request, if any.
+   * @param {string | undefined} next - The page token returned by the previous request, if any.
    * @returns {Promise<TransferRecord[]>} The decoded records of the requested page.
    * @throws {IndexerUnavailableError} If the request fails.
    */
