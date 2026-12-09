@@ -39,7 +39,7 @@ import { BridgeFeeExceededError, TransferAlreadyRedeemedError } from './errors.j
  * The costs and expected delay of a wormhole transfer before it is submitted.
  *
  * @typedef {Object} WormholeQuote
- * @property {bigint} messageFee - The core bridge fee paid in the native token.
+ * @property {bigint} messageFee The core bridge fee paid in the native token.
  * @property {bigint} relayerFee - The fee paid to the automatic relayer, zero for manual redeem.
  * @property {bigint} gasEstimate - The estimated gas cost of the source transaction, in wei.
  * @property {number} etaSeconds - The expected time until the transfer can be redeemed.
@@ -61,7 +61,7 @@ export default class BridgeProtocolWormhole extends BridgeProtocol {
    * Creates the wormhole bridge protocol for a wallet account.
    *
    * @param {IWalletAccount} account - The account that sends and redeems transfers.
-   * @param {WormholeBridgeConfig} config - The contracts, relayer and fee cap of the source chain.
+   * @param {import('./types.js').WormholeBridgeConfig} config - The contracts, relayer and fee cap of the source chain.
    */
   constructor (account, config) {
     super(account, config)
@@ -75,12 +75,14 @@ export default class BridgeProtocolWormhole extends BridgeProtocol {
     this._config = config
 
     /** @private */
+
     this._scan = new WormholescanClient(config.guardianApiUrl)
 
     /** @private */
     this._tokenBridge = new Contract(config.tokenBridgeAddress, TOKEN_BRIDGE_ABI, account._signer)
 
     /** @private */
+
     this._core = new Contract(config.coreBridgeAddress, CORE_ABI, account._provider)
   }
 
@@ -105,7 +107,7 @@ export default class BridgeProtocolWormhole extends BridgeProtocol {
    *
    * @param {BridgeOptions} options - The token, amount, target chain and recipient.
    * @param {number} [nonce] - The batching nonce passed to the token bridge (default: 0).
-   * @param {boolean} [automatic] - Let a relayer redeem the transfer on the target chain (default: false).
+   * @param {boolean} [automatic=false] - Let a relayer redeem the transfer on the target chain.
    * @returns {Promise<MultiChainTransferResult>} The source transaction, its fee and the emitted message id.
    * @throws {UnsupportedRouteError} If the target chain is not supported by the token bridge.
    * @throws {UnsupportedRouteError} If the target chain is the chain the account is on.
@@ -152,7 +154,7 @@ export default class BridgeProtocolWormhole extends BridgeProtocol {
    *
    * @param {OnChainMessageId} messageId - The message that carries the transfer.
    * @param {string} [network] - The wormholescan network to query, 'Mainnet' or 'Testnet' (default: 'Mainnet').
-   * @returns {Promise<MultiChainTransferStatus>} The latest known status.
+   * @returns {Promise<MultichainTransferStatus>} The latest known status.
    */
   async getTransferStatus (messageId, network = 'Mainnet') {
     const op = await this._scan.getOperation(messageId, network)

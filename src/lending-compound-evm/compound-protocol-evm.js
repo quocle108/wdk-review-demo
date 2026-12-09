@@ -41,7 +41,7 @@ import { CompoundFailureCodeError, InsufficientAllowanceError, InsufficientLiqui
  * Selects the compound v2 deployment and the fee ceilings a protocol instance enforces.
  *
  * @typedef {Object} CompoundProtocolConfig
- * @property {number} [chainId] - The chain the deployment lives on (default: 1).
+ * @property {number} [chainId=1] - The chain the deployment lives on.
  * @property {CompoundDeployment} [deployment] - Custom contract addresses, for forks or test deployments.
  * @property {number | bigint} [supplyMaxFee] - The highest fee, in wei, the module accepts for a supply.
  * @property {number | bigint} [borrowMaxFee] - The highest fee, in wei, the module accepts for a borrow.
@@ -59,6 +59,7 @@ import { CompoundFailureCodeError, InsufficientAllowanceError, InsufficientLiqui
 /**
  * The configuration used when the caller doesn't pass one: the mainnet deployment.
  *
+ * @private
  * @type {CompoundProtocolConfig}
  */
 const DEFAULT_PROTOCOL_CONFIG = Object.freeze({ chainId: ETHEREUM_CHAIN_ID })
@@ -74,6 +75,7 @@ export const PROTOCOL_NAME = 'compound-v2'
  * A compound v2 lending integration for evm wallet accounts. It supplies, withdraws, borrows and repays
  * through cToken markets and reads account liquidity from the comptroller.
  *
+ * @extends {LendingProtocol}
  * @implements {ILendingProtocol}
  */
 export default class CompoundProtocolEvm extends LendingProtocol {
@@ -88,12 +90,7 @@ export default class CompoundProtocolEvm extends LendingProtocol {
 
     const deployment = config.deployment ?? DEPLOYMENTS[config.chainId ?? ETHEREUM_CHAIN_ID]
 
-    /**
-     * The comptroller contract, connected to the account's provider.
-     *
-     * @protected
-     * @type {Contract}
-     */
+    /** @protected @type {Contract} */
     this._comptroller = new Contract(deployment.comptroller, COMPTROLLER_ABI, account._provider)
 
     /**
@@ -110,8 +107,7 @@ export default class CompoundProtocolEvm extends LendingProtocol {
    *
    * @param {SupplyOptions} options - The token and amount to supply.
    * @returns {Promise<SupplyResult>} The hash of the mint transaction and the fee it paid.
-   * @throws {InvalidAmountError} If the amount isn't a positive integer.
-   * @throws {InsufficientAllowanceError} If the cToken isn't approved to pull the amount.
+   * @throws {InvalidAmountError} If the amount isn't a positive integer, or the cToken isn't approved to pull the amount.
    */
   async supply ({ token, amount }) {
     const value = this._assertAmount(amount)
@@ -145,8 +141,7 @@ export default class CompoundProtocolEvm extends LendingProtocol {
    *
    * @param {BorrowOptions} options - The token and amount to borrow.
    * @returns {Promise<BorrowResult>} The hash of the borrow transaction and the fee it paid.
-   * @throws {InvalidAmountError} If the amount is not strictly positive.
-   * @throws {MarketPausedError} If the guardian has paused borrowing on the market.
+   * @throws {InvalidAmountError} If the amount is not strictly positive, or the guardian has paused borrowing on the market.
    * @throws {InsufficientLiquidityError} If the borrow would use more than the safe share of the account's capacity.
    */
   async borrow ({ token, amount }) {
@@ -177,7 +172,7 @@ export default class CompoundProtocolEvm extends LendingProtocol {
   /**
    * Reads the account's liquidity position from the comptroller.
    *
-   * @returns {Promise<CompoundAccountData>} The borrowing capacity, the shortfall and the entered markets.
+   * @returns {Promise<Object>} The borrowing capacity, the shortfall and the entered markets.
    * @throws {CompoundFailureCodeError} If the comptroller reports an error code instead of a position.
    */
   async getAccountData () {
@@ -199,7 +194,6 @@ export default class CompoundProtocolEvm extends LendingProtocol {
     return BigInt(amount)
   }
 
-  /** @private */
   async _send (to, method, args, gasBuffer) {
     const data = new Contract(to, CTOKEN_ABI).interface.encodeFunctionData(method, args)
     const gasLimit = (await this._account._provider.estimateGas({ to, data })) + gasBuffer

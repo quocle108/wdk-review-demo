@@ -25,7 +25,7 @@ import { TokenNotTradableError } from '../errors.js'
  * @property {string} mint - The base58 mint address.
  * @property {string} symbol - The ticker of the token.
  * @property {number} decimals - The decimals of the mint.
- * @property {string[]} tags - Labels such as `verified` or `strict`.
+ * @property {Array<string>} tags - Labels such as `verified` or `strict`.
  * @property {number | undefined} dailyVolume - The traded volume of the last 24 hours, in usd, when known.
  */
 
@@ -41,7 +41,7 @@ import { TokenNotTradableError } from '../errors.js'
 /**
  * The size and age of the downloaded token list.
  *
- * @typedef {Object} TokenListSnapshot
+ * @typedef {Object} TmpTokenListSnapshot
  * @property {number} count - The number of tradable mints in the list.
  * @property {number} loadedAt - When the list was downloaded, in milliseconds since the epoch.
  */
@@ -56,7 +56,7 @@ export const USDT_MINT = { mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
 /**
  * The wrapped sol mint used for native sol in swaps.
  *
- * @type {TrustedMint}
+ * @type {Object}
  */
 export const WSOL_MINT = { mint: 'So11111111111111111111111111111111111111112', symbol: 'SOL', decimals: 9 }
 
@@ -72,7 +72,7 @@ export default class TokenList {
      * The client used to fetch jupiter's list of verified tokens.
      *
      * @protected
-     * @type {JupiterApiClient}
+     * @type {Object}
      */
     this._api = api
 
@@ -85,7 +85,7 @@ export default class TokenList {
     this._refreshMs = refreshMs
 
     /**
-     * The mints accepted without a lookup.
+     * The trusted.
      *
      * @protected
      * @type {Map<string, TrustedMint>}
@@ -104,7 +104,7 @@ export default class TokenList {
      * The size and age of the downloaded list.
      *
      * @protected
-     * @type {TokenListSnapshot | undefined}
+     * @type {{ count: number, loadedAt: number } | undefined}
      */
     this._snapshot = undefined
 
@@ -120,7 +120,7 @@ export default class TokenList {
   /**
    * Returns the jupiter metadata of a mint.
    *
-   * @param {string} mint - The base58 mint address.
+   * @param {string} mint The base58 mint address.
    * @returns {Promise<JupiterTokenInfo | undefined>} The token metadata, or undefined if jupiter does not list the mint.
    */
   async find (mint) {
@@ -147,8 +147,6 @@ export default class TokenList {
   }
 
   /**
-   * Returns the size and age of the downloaded list.
-   *
    * @returns {TokenListSnapshot | undefined} The count and load time, or undefined before the first download.
    */
   getSnapshot () {

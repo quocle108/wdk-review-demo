@@ -29,7 +29,7 @@
  * The compute budget chosen for a swap transaction.
  *
  * @typedef {Object} ComputeBudget
- * @property {number} unitLimit - The compute unit limit requested.
+ * @property {number} unitLimit The compute unit limit requested.
  * @property {bigint} unitPrice - The price per compute unit, in micro-lamports.
  * @property {bigint} priorityFee - The total priority fee in lamports (limit times price, rounded up).
  */
@@ -45,7 +45,7 @@
 /**
  * The fee caps applied when none are configured.
  *
- * @type {PriorityFeeCaps}
+ * @type {{ maxUnitPrice: bigint, maxUnitLimit: number }}
  */
 export const DEFAULT_FEE_CAPS = { maxUnitPrice: 2_000_000n, maxUnitLimit: 1_400_000 }
 
@@ -61,7 +61,7 @@ export default class PriorityFeeEstimator {
    * Creates a priority fee estimator.
    *
    * @param {Connection} connection - The solana rpc connection used to sample recent fees.
-   * @param {PriorityFeeCaps} [caps] - The price and limit ceilings.
+   * @param {PriorityFeeCaps | undefined} caps - The price and limit ceilings.
    */
   constructor (connection, caps = DEFAULT_FEE_CAPS) {
     /**
@@ -76,7 +76,7 @@ export default class PriorityFeeEstimator {
      * The price and limit ceilings.
      *
      * @protected
-     * @type {PriorityFeeCaps}
+     * @type {Object}
      */
     this._caps = caps
 
@@ -92,9 +92,9 @@ export default class PriorityFeeEstimator {
      * The slot of the newest fee in the last sample.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._sampledSlot = undefined
+    this._sampledSlot = null
 
     /**
      * The budget returned by the last call to `budgetFor`.
@@ -108,9 +108,9 @@ export default class PriorityFeeEstimator {
      * Whether the node supports the prioritization fee method; unknown until the first call.
      *
      * @protected
-     * @type {boolean | undefined}
+     * @type {boolean | null}
      */
-    this._supported = undefined
+    this._supported = null
   }
 
   /**
@@ -146,7 +146,7 @@ export default class PriorityFeeEstimator {
    *
    * @param {number} unitLimit - The compute units the simulation used.
    * @param {'low' | 'medium' | 'high'} [level] - The fee level to pay (default: 'medium').
-   * @returns {ComputeBudget} The limit, unit price and total priority fee.
+   * @returns {{ unitLimit: number, unitPrice: bigint, priorityFee: bigint }} The limit, unit price and total priority fee.
    */
   budgetFor (unitLimit, level = 'medium') {
     const levels = this._levels ?? FALLBACK_LEVELS

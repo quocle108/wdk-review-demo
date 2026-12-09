@@ -23,7 +23,7 @@ import { TX_CODE_INSUFFICIENT_FEE, TX_CODE_OK, TX_CODE_WRONG_SEQUENCE } from '..
 /**
  * A snapshot of the sync state a cometbft node reports from its status route.
  *
- * @typedef {Object} TendermintStatus
+ * @typedef {object} TendermintStatus
  * @property {string} network - The chain id the node is running.
  * @property {bigint} latestBlockHeight - The height of the newest block the node has committed.
  * @property {boolean} catchingUp - Whether the node is still syncing.
@@ -41,7 +41,7 @@ import { TX_CODE_INSUFFICIENT_FEE, TX_CODE_OK, TX_CODE_WRONG_SEQUENCE } from '..
 /**
  * The json-rpc broadcast methods the node exposes, from least to most blocking.
  *
- * @type {Readonly<Record<string, string>>}
+ * @type {Readonly<{ [key: string]: string }>}
  */
 export const BROADCAST_METHODS = Object.freeze({
   async: 'broadcast_tx_async',
@@ -64,6 +64,7 @@ const CODE_ERRORS = new Map([
 /**
  * The json-rpc protocol version sent with every request.
  *
+ * @private
  * @type {string}
  */
 const JSON_RPC_VERSION = '2.0'
@@ -76,7 +77,7 @@ export default class TendermintRpcClient extends RestClient {
   /**
    * Reads the node's status.
    *
-   * @returns {Promise<TendermintStatus>} The chain id, the latest height and the sync flag.
+   * @returns {Promise<{ network: string, latestBlockHeight: bigint, catchingUp: boolean }>} The chain id, the latest height and the sync flag.
    */
   async getStatus () {
     const { result } = await this._call('status', {})
@@ -112,7 +113,7 @@ export default class TendermintRpcClient extends RestClient {
    *
    * @protected
    * @param {string} method - The rpc method name.
-   * @param {Record<string, string>} params - The method parameters, passed as query arguments.
+   * @param {{ [key: string]: string }} params - The method parameters, passed as query arguments.
    * @returns {Promise<unknown>} The decoded json-rpc envelope.
    */
   async _call (method, params) {
@@ -130,7 +131,7 @@ export class ChainCheckedRpcClient extends TendermintRpcClient {
   /**
    * Creates a chain-checked client.
    *
-   * @param {RestClientConfig} config - Where the rpc endpoint lives.
+   * @param {import('./lcd-client.js').RestClientConfig} config - Where the rpc endpoint lives.
    * @param {string} chainId - The chain id the node must report.
    */
   constructor (config, chainId) {
@@ -140,6 +141,7 @@ export class ChainCheckedRpcClient extends TendermintRpcClient {
     this._chainId = chainId
 
     /** @private */
+
     this._verified = false
   }
 
@@ -168,6 +170,7 @@ export class ChainCheckedRpcClient extends TendermintRpcClient {
 /**
  * A client that broadcasts with broadcast_tx_async: it returns as soon as the node has the bytes, without
  * waiting for check-tx. The caller must poll for the result.
+ * @extends TendermintRpcClient
  */
 export class FireAndForgetRpcClient extends TendermintRpcClient {
   /**
@@ -186,6 +189,7 @@ export class FireAndForgetRpcClient extends TendermintRpcClient {
 /**
  * A client for nodes behind a gateway that only accepts json-rpc over POST. It changes the transport and
  * keeps everything else.
+ * Docs: https://eips.ethereum.org/EIPS/eip-4337
  */
 export class PostRpcClient extends TendermintRpcClient {
   /**
@@ -209,6 +213,7 @@ export class PostRpcClient extends TendermintRpcClient {
 
 /**
  * A post client that adds a bearer token, for commercial rpc providers that authenticate every request.
+ * @extends PostRpcClient
  */
 export class AuthenticatedRpcClient extends PostRpcClient {
   /**

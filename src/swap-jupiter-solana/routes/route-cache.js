@@ -27,7 +27,7 @@
  * A stored route between two mints.
  *
  * @typedef {Object} RouteEntry
- * @property {RoutePlanStep[]} steps - The hops of the route.
+ * @property {Array<RoutePlanStep>} steps - The hops of the route.
  * @property {number} storedAt - When the route was stored, in milliseconds since the epoch.
  * @property {number} uses - How many times the route has been read back.
  */
@@ -46,7 +46,7 @@
  * @typedef {Object} RouteCacheStats
  * @property {number} hits - Reads that found a live route.
  * @property {number} misses - Reads that found nothing or an expired route.
- * @property {number} evictions - Routes removed to make room.
+ * @property {number} evictions Routes removed to make room.
  */
 
 /**
@@ -60,7 +60,7 @@ export default class RouteCache {
   /**
    * Creates a cache of recently used routes.
    *
-   * @param {RouteCacheLimits} [limits] - The capacity and lifetime of entries.
+   * @param {RouteCacheLimits | undefined} limits - The capacity and lifetime of entries.
    */
   constructor (limits = DEFAULT_ROUTE_LIMITS) {
     /**
@@ -75,7 +75,6 @@ export default class RouteCache {
      * The routes, keyed by `inputMint:outputMint`, in insertion order.
      *
      * @protected
-     * @type {Map<string, RouteEntry>}
      */
     this._entries = new Map()
 
@@ -91,9 +90,9 @@ export default class RouteCache {
      * The route read most recently, kept for the swap screen that shows it.
      *
      * @protected
-     * @type {RouteEntry | undefined}
+     * @type {RouteEntry | null}
      */
-    this._lastRead = undefined
+    this._lastRead = null
 
     /**
      * The dex labels seen across all stored routes, built when first requested.
@@ -103,12 +102,7 @@ export default class RouteCache {
      */
     this._labels = undefined
 
-    /**
-     * The `inputMint:outputMint` key of the route stored most recently.
-     *
-     * @protected
-     * @type {string | undefined}
-     */
+    /** @protected @type {string | undefined} */
     this._lastStoredKey = undefined
 
     /**
@@ -125,7 +119,7 @@ export default class RouteCache {
    *
    * @param {string} inputMint - The mint sold.
    * @param {string} outputMint - The mint bought.
-   * @param {RoutePlanStep[]} steps - The hops of the route.
+   * @param {Array<RoutePlanStep>} steps - The hops of the route.
    */
   remember (inputMint, outputMint, steps) {
     const key = `${inputMint}:${outputMint}`
@@ -169,7 +163,7 @@ export default class RouteCache {
   /**
    * Lists the dex labels that appear in the stored routes.
    *
-   * @returns {string[]} The distinct labels, in the order first seen.
+   * @returns {Array<string>} The distinct labels, in the order first seen.
    */
   labels () {
     if (!this._labels) {

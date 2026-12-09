@@ -31,7 +31,7 @@ import { InsufficientFundsError, TransactionTooLargeError } from '../errors.js'
 /**
  * The per-part virtual sizes used to estimate the weight of a native segwit transaction.
  *
- * @typedef {Object} TxSizeModel
+ * @typedef {Object} InternalTxSizeModel
  * @property {number} overheadVbytes - The fixed size of version, locktime, counts and the segwit marker.
  * @property {number} inputVbytes - The size added by each p2wpkh input, witness discounted.
  * @property {number} outputVbytes - The size added by each p2wpkh output.
@@ -48,6 +48,7 @@ export const P2WPKH_SIZE_MODEL = Object.freeze({ overheadVbytes: 11, inputVbytes
  * The number of witness units per virtual byte.
  *
  * @type {number}
+ * @private
  */
 const WITNESS_SCALE_FACTOR = 4
 
@@ -68,8 +69,7 @@ export const MAX_SELECTED_INPUTS = 500
  * @param {bigint} feeRate - The fee rate, in litoshis per virtual byte.
  * @param {TxSizeModel} [model] - The size model to estimate with (default: the p2wpkh model).
  * @returns {CoinSelection} The chosen inputs, the change and the fee.
- * @throws {InsufficientFundsError} If all outputs together can't cover the amount and fee.
- * @throws {TransactionTooLargeError} If funding the payment needs more inputs than a standard transaction can hold.
+ * @throws {InsufficientFundsError} If all outputs together can't cover the amount and fee, or funding the payment needs more inputs than a standard transaction can hold.
  */
 export function selectCoins (utxos, amount, feeRate, model = P2WPKH_SIZE_MODEL) {
   const sorted = [...utxos].sort((a, b) => (b.value > a.value ? 1 : -1))

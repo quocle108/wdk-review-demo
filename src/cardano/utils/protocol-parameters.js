@@ -27,7 +27,7 @@
 /**
  * The deposits locked by certificates.
  *
- * @typedef {Object} CertificateDeposits
+ * @typedef {object} CertificateDeposits
  * @property {bigint} keyDeposit - The lovelace locked when a stake key is registered.
  * @property {bigint} poolDeposit - The lovelace locked when a stake pool is registered.
  */
@@ -45,8 +45,6 @@
  */
 
 /**
- * The parameters assumed by offline code paths when the provider cannot be reached.
- *
  * @type {CardanoProtocolParameters}
  */
 export const BABBAGE_DEFAULTS = Object.freeze({
@@ -69,7 +67,6 @@ export default class ProtocolParametersCache {
      * The provider the parameters are read from.
      *
      * @protected
-     * @type {BlockfrostClient}
      */
     this._provider = provider
 
@@ -85,7 +82,7 @@ export default class ProtocolParametersCache {
      * The linear fee coefficients, split out because fee code asks for them most often.
      *
      * @protected
-     * @type {LinearFee | undefined}
+     * @type {{ minFeeA: bigint, minFeeB: bigint } | undefined}
      */
     this._fee = undefined
 
@@ -101,9 +98,9 @@ export default class ProtocolParametersCache {
      * The read that is in progress, shared by concurrent callers.
      *
      * @protected
-     * @type {Promise<CardanoProtocolParameters> | undefined}
+     * @type {Promise<CardanoProtocolParameters> | null}
      */
-    this._loading = undefined
+    this._loading = null
 
     /**
      * The slot at which the current epoch ends, after which the parameters are read again.
@@ -117,7 +114,7 @@ export default class ProtocolParametersCache {
   /**
    * Returns the parameters of the current epoch.
    *
-   * @param {number} currentSlot - The slot of the chain tip, used to detect an epoch change.
+   * @param {number} currentSlot The slot of the chain tip, used to detect an epoch change.
    * @returns {Promise<CardanoProtocolParameters>} The fee, deposit and size limits in force.
    */
   async get (currentSlot) {
@@ -150,7 +147,7 @@ export default class ProtocolParametersCache {
    * Returns only the certificate deposits.
    *
    * @param {number} currentSlot - The slot of the chain tip.
-   * @returns {Promise<CertificateDeposits>} The key and pool deposits.
+   * @returns {Promise<{ keyDeposit: bigint, poolDeposit: bigint }>} The key and pool deposits.
    */
   async getDeposits (currentSlot) {
     if (!this._deposits || currentSlot >= this._validUntilSlot) {
@@ -174,7 +171,7 @@ export default class ProtocolParametersCache {
    * Reads the parameters and the epoch boundary from the provider.
    *
    * @protected
-   * @returns {Promise<CardanoProtocolParameters>} The freshly loaded parameters.
+   * @returns {Promise<Object>} The freshly loaded parameters.
    */
   async _load () {
     const [raw, epoch] = await Promise.all([

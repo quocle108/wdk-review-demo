@@ -24,7 +24,7 @@ import { BUILTIN_MULTI_CHAIN_TOKENS } from '../constants.js'
  *
  * @typedef {Object} BundlerUrlSet
  * @property {BundlerUrl} mainnet - The paymaster for SN_MAIN.
- * @property {BundlerUrl} sepolia - The paymaster for SN_SEPOLIA.
+ * @property {import('../types.js').BundlerUrl} sepolia - The paymaster for SN_SEPOLIA.
  */
 
 /**
@@ -37,6 +37,7 @@ import { BUILTIN_MULTI_CHAIN_TOKENS } from '../constants.js'
 
 /**
  * Keeps track of starknet tokens that have counterparts on other networks.
+ * Docs: https://github.com/satoshilabs/slips/blob/master/slip-0010.md
  */
 export class MultiChainRegistry {
   /**
@@ -49,7 +50,7 @@ export class MultiChainRegistry {
      * Every token currently known to the registry.
      *
      * @protected
-     * @type {MultiChainTokenEntry[]}
+     * @type {Array<MultiChainTokenEntry>}
      */
     this._entries = [
       ...(options.replaceBuiltins ? [] : BUILTIN_MULTI_CHAIN_TOKENS),
@@ -69,7 +70,7 @@ export class MultiChainRegistry {
   /**
    * Adds a token, replacing any existing entry for the same starknet address.
    *
-   * @param {MultiChainTokenEntry} entry - The token and its counterparts.
+   * @param {import('../types.js').MultiChainTokenEntry} entry - The token and its counterparts.
    * @param {boolean} [overwrite] - Replace an existing entry instead of keeping it (default: true).
    * @returns {boolean} True if the registry changed.
    */
@@ -104,7 +105,7 @@ export class MultiChainRegistry {
    *
    * @param {string} starknetAddress - The token contract on starknet.
    * @param {string} chain - The destination network name.
-   * @param {string | null} [fallback] - The value returned when there is no counterpart (default: null).
+   * @param {string | null} [fallback=null] - The value returned when there is no counterpart.
    * @returns {string | null} The counterpart contract, or the fallback.
    */
   counterpartOf (starknetAddress, chain, fallback = null) {
@@ -128,7 +129,7 @@ export class MultiChainRegistry {
    *
    * @param {bigint} amount - The amount on the source deployment.
    * @param {number} fromDecimals - The decimals of the source deployment.
-   * @param {number} [toDecimals] - The decimals of the target deployment (default: 18).
+   * @param {number} [toDecimals=18] - The decimals of the target deployment.
    * @returns {bigint} The amount scaled to the target decimals, rounded down.
    */
   static rescale (amount, fromDecimals, toDecimals = 18) {

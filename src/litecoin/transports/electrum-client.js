@@ -26,7 +26,7 @@ import { ElectrumConnectionError, ElectrumRequestError } from '../errors.js'
  * @typedef {Object} ElectrumServerConfig
  * @property {string} host - The hostname of the electrum server.
  * @property {number} port - The port the server listens on.
- * @property {number} [requestTimeoutMs] - How long to wait for a single response (default: 15000).
+ * @property {number} [requestTimeoutMs=15000] - How long to wait for a single response.
  * @property {number} [keepAliveMs] - The interval between server.ping calls (default: 60000).
  */
 
@@ -43,7 +43,7 @@ import { ElectrumConnectionError, ElectrumRequestError } from '../errors.js'
 /**
  * One transaction in the confirmed or mempool history of a script hash.
  *
- * @typedef {Object} ElectrumHistoryItem
+ * @typedef {object} ElectrumHistoryItem
  * @property {string} txHash - The id of a transaction that touched the script hash.
  * @property {number} height - The confirmation height, 0 for mempool and -1 for mempool with unconfirmed parents.
  */
@@ -59,6 +59,7 @@ export const ELECTRUM_PROTOCOL_RANGE = ['1.4', '1.4.2']
 /**
  * The client name announced to the server during the version handshake.
  *
+ * @private
  * @type {string}
  */
 const CLIENT_NAME = 'wdk-wallet-litecoin'
@@ -73,6 +74,7 @@ const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
 /**
  * Default keep-alive interval; electrumx drops idle sessions after ten minutes.
  *
+ * @private
  * @type {number}
  */
 const DEFAULT_KEEP_ALIVE_MS = 60_000
@@ -88,6 +90,7 @@ const MESSAGE_DELIMITER = 0x0a
 /**
  * The operations every electrum transport offers, whatever the socket underneath. The wallet only talks to
  * this interface.
+ * Reference: [the Spark docs](https://docs.spark.money/wallet/overview)
  *
  * @interface
  */
@@ -106,7 +109,7 @@ export class IElectrumClient extends EventEmitter {
    * Lists the transactions that touched a script hash.
    *
    * @param {string} scriptHash - The reversed sha256 of the output script, hex encoded.
-   * @returns {Promise<ElectrumHistoryItem[]>} The transaction ids with their heights, oldest first.
+   * @returns {Promise<Object[]>} The transaction ids with their heights, oldest first.
    */
   async getHistory (scriptHash) {
     throw new TypeError('getHistory is not implemented.')
@@ -123,11 +126,7 @@ export class IElectrumClient extends EventEmitter {
   }
 }
 
-/**
- * A json-rpc electrum client over a stream socket. Subclasses only decide how the socket is opened.
- *
- * @implements {IElectrumClient}
- */
+/** @implements {IElectrumClient} */
 export class StreamElectrumClient extends IElectrumClient {
   /**
    * Creates a stream client. The socket is opened on the first request.
@@ -141,7 +140,7 @@ export class StreamElectrumClient extends IElectrumClient {
      * The server address and timeouts, with defaults applied.
      *
      * @protected
-     * @type {ElectrumServerConfig}
+     * @type {{ host: string, port: number, requestTimeoutMs?: number, keepAliveMs?: number }}
      */
     this._config = { requestTimeoutMs: DEFAULT_REQUEST_TIMEOUT_MS, keepAliveMs: DEFAULT_KEEP_ALIVE_MS, ...config }
 
@@ -149,6 +148,7 @@ export class StreamElectrumClient extends IElectrumClient {
     this._socket = undefined
 
     /** @private */
+
     this._nextId = 1
 
     /** @private */
@@ -159,7 +159,7 @@ export class StreamElectrumClient extends IElectrumClient {
    * Lists the unspent outputs of a script hash.
    *
    * @param {string} scriptHash - The reversed sha256 of the output script, hex encoded.
-   * @returns {Promise<ElectrumUnspent[]>} The confirmed and mempool outputs that are still unspent.
+   * @returns {Promise<Array<ElectrumUnspent>>} The confirmed and mempool outputs that are still unspent.
    */
   async listUnspent (scriptHash) {
     const rows = await this._request('blockchain.scripthash.listunspent', [scriptHash])
@@ -182,7 +182,7 @@ export class StreamElectrumClient extends IElectrumClient {
   /**
    * Broadcasts a raw transaction.
    *
-   * @param {string} rawTx - The serialized transaction, hex encoded.
+   * @param {string} rawTx The serialized transaction, hex encoded.
    * @returns {Promise<string>} The transaction id the server computed.
    */
   async broadcast (rawTx) {
@@ -199,7 +199,6 @@ export class StreamElectrumClient extends IElectrumClient {
     return net.connect(this._config.port, this._config.host)
   }
 
-  /** @private */
   async _request (method, params) {
     if (!this._socket) {
       this._socket = this._connect()
@@ -232,6 +231,7 @@ export class StreamElectrumClient extends IElectrumClient {
 
 /**
  * A plain tcp electrum client. Only suitable for a server on a trusted network, since nothing is encrypted.
+ * @extends {StreamElectrumClient}
  */
 export class ElectrumTcpClient extends StreamElectrumClient {}
 
@@ -243,7 +243,6 @@ export default class ElectrumTlsClient extends StreamElectrumClient {
    * Opens a tls socket, verifying the certificate unless the server is explicitly self-signed.
    *
    * @protected
-   * @returns {net.Socket} A connected, encrypted socket.
    */
   _connect () {
     return tls.connect({ host: this._config.host, port: this._config.port, servername: this._config.host })
@@ -258,7 +257,7 @@ export class PinnedElectrumTlsClient extends ElectrumTlsClient {
   /**
    * Creates a pinned tls client.
    *
-   * @param {ElectrumServerConfig} config - The server to connect to.
+   * @param {{ host: string, port: number, requestTimeoutMs?: number, keepAliveMs?: number }} config - The server to connect to.
    * @param {string} fingerprint - The expected sha256 fingerprint of the server certificate, colon separated.
    */
   constructor (config, fingerprint) {
@@ -272,7 +271,6 @@ export class PinnedElectrumTlsClient extends ElectrumTlsClient {
    * Opens a tls socket that's accepted only if the certificate fingerprint matches.
    *
    * @protected
-   * @returns {net.Socket} A connected socket whose peer certificate was checked against the pin.
    */
   _connect () {
     return tls.connect({

@@ -27,7 +27,7 @@
 /**
  * The gas limits applied when the caller doesn't simulate a transaction first.
  *
- * @typedef {Object} CosmosGasDefaults
+ * @typedef {Object} TmpCosmosGasDefaults
  * @property {number} send - The gas limit for a plain bank send message.
  * @property {number} delegate - The gas limit for a single delegation message.
  * @property {number} ibcTransfer - The gas limit for an ics-20 transfer message.
@@ -46,6 +46,7 @@ export const ATOM_COIN_TYPE = 118
  *
  * @type {string}
  */
+
 export const COSMOS_DERIVATION_PATH_PREFIX = "m/44'/118'"
 
 /**
@@ -56,7 +57,7 @@ export const COSMOS_DERIVATION_PATH_PREFIX = "m/44'/118'"
 export const DEFAULT_BECH32_PREFIX = 'cosmos'
 
 /**
- * The micro-denomination used to express atom amounts on chain (1 atom = 1,000,000 uatom).
+ * The micro-denomination used to express atom amounts on chain (1 atom = 1,000,000 uatom) (https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki).
  *
  * @type {string}
  */
@@ -75,6 +76,7 @@ export const ATOM_DECIMALS = 6
  *
  * @type {number}
  */
+
 export const GAS_ADJUSTMENT = 1.4
 
 /**
@@ -89,8 +91,6 @@ export const DEFAULT_GAS_LIMITS = Object.freeze({
 })
 
 /**
- * The minimum gas price, in base units per gas, accepted by the public cosmos hub validators.
- *
  * @type {number}
  */
 export const MIN_GAS_PRICE = 0.005
@@ -109,7 +109,7 @@ export const KNOWN_CHAINS = Object.freeze({
 })
 
 /**
- * The tendermint response code that signals a successful check-tx or deliver-tx.
+ * The tendermint response code that signals a successful check-tx or deliver-tx. See [Spark docs](https://docs.spark.money/wallet/overview).
  *
  * @type {number}
  */
@@ -123,8 +123,6 @@ export const TX_CODE_OK = 0
 export const TX_CODE_WRONG_SEQUENCE = 32
 
 /**
- * The sdk error code returned when the fee offered is below the node's minimum gas price.
- *
  * @type {number}
  */
 export const TX_CODE_INSUFFICIENT_FEE = 13
@@ -141,7 +139,7 @@ export const DEFAULT_TIMEOUT_HEIGHT_OFFSET = 200
  * Proto type urls for the messages the wallet can build, so that messages are always encoded with the same
  * identifiers.
  *
- * @type {Readonly<Record<string, string>>}
+ * @type {Readonly<{ [key: string]: string }>}
  */
 export const MSG_TYPE_URLS = Object.freeze({
   send: '/cosmos.bank.v1beta1.MsgSend',
@@ -164,6 +162,7 @@ export const MAX_MEMO_LENGTH = 256
  *
  * @type {string}
  */
+
 export const IBC_TRANSFER_PORT = 'transfer'
 
 /**
@@ -174,7 +173,7 @@ export const IBC_TRANSFER_PORT = 'transfer'
 export const DEFAULT_IBC_TIMEOUT_NS = 600_000_000_000n
 
 /**
- * The number of seconds an unbonding delegation stays locked on the cosmos hub (21 days).
+ * The number of seconds an unbonding delegation stays locked on the cosmos hub (21 days) (https://ethereum.org/en/developers/docs/apis/json-rpc/).
  *
  * @internal
  * @type {number}
@@ -191,7 +190,7 @@ export const DEFAULT_PAGE_LIMIT = 100
 /**
  * Sign modes supported by the transaction builder, mirroring the protobuf enum values.
  *
- * @type {Readonly<Record<string, number>>}
+ * @type {Readonly<{ [key: string]: number }>}
  */
 export const SIGN_MODE = Object.freeze({
   DIRECT: 1,

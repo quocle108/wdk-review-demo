@@ -38,7 +38,7 @@ import { InsufficientBalanceError, KeyPairDisposedError } from './errors.js'
 /**
  * The block reference that a signed transaction is anchored to.
  *
- * @typedef {Object} NearBlockAnchor
+ * @typedef {Object} InternalNearBlockAnchor
  * @property {string} hash - The base58 hash of the recent block.
  * @property {number} height - The height of that block, used to decide when the anchor expires.
  */
@@ -56,7 +56,7 @@ import { InsufficientBalanceError, KeyPairDisposedError } from './errors.js'
  *
  * @typedef {Object} NearTransaction
  * @property {string} receiverId - The account that receives the actions.
- * @property {bigint} [deposit] - The yoctonear attached to the transaction (default: 0n).
+ * @property {bigint} [deposit=0n] - The yoctonear attached to the transaction.
  * @property {string} [methodName] - The contract method to call, when the transaction is a function call.
  * @property {Uint8Array} [args] - The serialized arguments of the function call.
  * @property {bigint} [gas] - The prepaid gas for the function call.
@@ -71,7 +71,7 @@ import { InsufficientBalanceError, KeyPairDisposedError } from './errors.js'
 /**
  * The price of a transaction computed from the current gas price, before signing.
  *
- * @typedef {Object} NearFeeQuote
+ * @typedef {object} NearFeeQuote
  * @property {bigint} fee - The expected cost of the transaction, in yoctonear.
  */
 
@@ -87,7 +87,7 @@ import { InsufficientBalanceError, KeyPairDisposedError } from './errors.js'
 /**
  * A near wallet account that can sign and broadcast transactions.
  *
- * @implements {IWalletAccount<NearSignedTransaction>}
+ * @implements {IWalletAccount}
  */
 export default class WalletAccountNear extends WalletAccountReadOnlyNear {
   /**
@@ -106,7 +106,7 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
      * The derived key material of the account; wiped when the account is disposed.
      *
      * @protected
-     * @type {NearDerivedKey | undefined}
+     * @type {{ path: string, secretKey: Uint8Array, publicKey: string } | undefined}
      */
     this._derivedKey = key
 
@@ -122,9 +122,9 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
      * The recent block that new transactions reference; refreshed once it gets too old.
      *
      * @protected
-     * @type {NearBlockAnchor | undefined}
+     * @type {NearBlockAnchor | null}
      */
-    this._blockAnchor = undefined
+    this._blockAnchor = null
 
     /**
      * Tracks the nonce of the access key so that back-to-back sends do not collide.
@@ -138,7 +138,7 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
      * The fee ceilings read from the configuration.
      *
      * @protected
-     * @type {NearFeeLimits}
+     * @type {{ transferMaxFee?: bigint, transactionMaxFee?: bigint }}
      */
     this._feeLimits = { transferMaxFee: config.transferMaxFee, transactionMaxFee: config.transactionMaxFee }
 
@@ -151,11 +151,7 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
     this._lastGasPrice = undefined
   }
 
-  /**
-   * The full derivation path of the account key.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   get path () {
     return this._derivedKey.path
   }
@@ -185,7 +181,7 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
   /**
    * Estimates the fee of a transaction without broadcasting it.
    *
-   * @param {NearTransaction} tx - The transaction to price.
+   * @param {NearTransaction} tx — The transaction to price.
    * @returns {Promise<NearFeeQuote>} The expected fee in yoctonear.
    */
   async quoteSendTransaction (tx) {
@@ -210,7 +206,7 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
    * Builds, signs and serializes a transaction.
    *
    * @protected
-   * @param {NearTransaction} tx - The transaction to sign.
+   * @param {Object} tx - The transaction to sign.
    * @returns {Promise<string>} The signed transaction encoded in base64.
    * @throws {KeyPairDisposedError} If the account has already been disposed.
    */
@@ -232,7 +228,6 @@ export default class WalletAccountNear extends WalletAccountReadOnlyNear {
     return { path: `m/44'/397'/${index}'`, secretKey: seed.slice(0, 64), publicKey: 'ed25519:' }
   }
 
-  /** @private */
   static _implicitAccountId (publicKey) {
     return Buffer.from(publicKey).toString('hex')
   }

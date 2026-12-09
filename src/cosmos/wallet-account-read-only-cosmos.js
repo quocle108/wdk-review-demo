@@ -40,7 +40,7 @@ import { InvalidBech32AddressError } from './errors.js'
 /**
  * A bank send of the fee denomination from the account to one recipient.
  *
- * @typedef {Object} CosmosTransaction
+ * @typedef {Object} InternalCosmosTransaction
  * @property {string} to - The bech32 address of the recipient.
  * @property {number | bigint} value - The amount to send, in base units of the fee denomination.
  * @property {string} [memo] - A free-text memo stored with the transaction.
@@ -58,6 +58,7 @@ import { InvalidBech32AddressError } from './errors.js'
  * Configuration applied when the caller passes no options at all; it points at no node, so only
  * address-only helpers are usable until a node url is provided.
  *
+ * @private
  * @type {Readonly<CosmosWalletConfig>}
  */
 const EMPTY_CONFIG = Object.freeze({ lcdUrl: '' })
@@ -75,6 +76,7 @@ const FALLBACK_BALANCE_DENOM = DEFAULT_FEE_DENOM
  * useful for watch-only views of hub, osmosis or noble accounts.
  *
  * @implements {IWalletAccountReadOnly}
+ * @extends {WalletAccountReadOnly}
  */
 export default class WalletAccountReadOnlyCosmos extends WalletAccountReadOnly {
   /**
@@ -90,8 +92,6 @@ export default class WalletAccountReadOnlyCosmos extends WalletAccountReadOnly {
     const chain = KNOWN_CHAINS[config.chainId]
 
     /**
-     * The address prefix this account validates against.
-     *
      * @protected
      * @type {string}
      */
@@ -113,9 +113,9 @@ export default class WalletAccountReadOnlyCosmos extends WalletAccountReadOnly {
      * The rest client used for queries, created lazily on first use.
      *
      * @protected
-     * @type {LcdClient | undefined}
+     * @type {LcdClient | null}
      */
-    this._lcd = undefined
+    this._lcd = null
   }
 
   /**
@@ -134,7 +134,7 @@ export default class WalletAccountReadOnlyCosmos extends WalletAccountReadOnly {
   /**
    * Returns the balance of an arbitrary denomination, including ibc vouchers ('ibc/…').
    *
-   * @param {string} denom - The denomination to look up.
+   * @param {string} denom
    * @returns {Promise<bigint>} The amount of that denomination held by the account, in base units.
    */
   async getTokenBalance (denom) {
@@ -159,7 +159,7 @@ export default class WalletAccountReadOnlyCosmos extends WalletAccountReadOnly {
    * Looks up a transaction by hash.
    *
    * @param {string} hash - The upper-case hex hash of the transaction.
-   * @returns {Promise<TransactionReceipt | null>} The normalized receipt, or null if no node has indexed it.
+   * @returns {Promise<import('@tetherto/wdk-wallet').TransactionReceipt | null>} The normalized receipt, or null if no node has indexed it.
    */
   async getTransactionReceipt (hash) {
     return await this._getLcd().getTx(hash)
@@ -178,7 +178,7 @@ export default class WalletAccountReadOnlyCosmos extends WalletAccountReadOnly {
    * Returns the lcd client, creating it the first time it's needed.
    *
    * @protected
-   * @returns {LcdClient} The shared rest client for this account.
+   * @returns {Object} The shared rest client for this account.
    */
   _getLcd () {
     if (!this._lcd) {

@@ -26,7 +26,7 @@
 /**
  * The sponsor endpoints that a wallet may fall back to when no custom gas station is configured.
  *
- * @typedef {Object} BundlerUrlDefaults
+ * @typedef {Object} BundlerurlDefaults
  * @property {string} primary - The gas station endpoint tried first for every sponsored transaction.
  * @property {string[]} fallbacks - Additional gas station endpoints tried in order when the primary one rejects a request.
  */
@@ -39,7 +39,7 @@
 export const SUI_COIN_TYPE = '0x2::sui::SUI'
 
 /**
- * The number of MIST that make up one SUI.
+ * The number of MIST that make up one SUI. See https://eips.ethereum.org/EIPS/eip-1559 for details.
  *
  * @type {bigint}
  */
@@ -52,11 +52,7 @@ export const MIST_PER_SUI = 1_000_000_000n
  */
 export const MIN_GAS_BUDGET = 2_000_000n
 
-/**
- * The derivation path template for ed25519 keys under the Sui coin type (784).
- *
- * @type {string}
- */
+/** @type {string} */
 export const SUI_DERIVATION_PREFIX = "m/44'/784'"
 
 /**
@@ -73,7 +69,7 @@ export const KNOWN_NETWORKS = Object.freeze({
 /**
  * Placeholder sponsor endpoints used by the gas station client when the caller passes none.
  *
- * @type {BundlerUrlDefaults}
+ * @type {{ primary: string, fallbacks: string[] }}
  */
 export const DEFAULT_SPONSOR_ENDPOINTS = Object.freeze({
   primary: 'http://localhost:9527/v1/sponsor',
@@ -95,7 +91,7 @@ export function buildDerivationPath (accountIndex = 0, addressIndex = 0) {
  * Converts a decimal SUI amount into MIST, rounding toward zero.
  *
  * @param {number} amount - The amount expressed in whole SUI, possibly with a fractional part.
- * @param {number} [decimals] - How many fractional digits the token uses (default: 9).
+ * @param {number} [decimals=9] - How many fractional digits the token uses.
  * @returns {bigint} The same amount expressed in the token's base unit.
  */
 export function toBaseUnits (amount, decimals = 9) {

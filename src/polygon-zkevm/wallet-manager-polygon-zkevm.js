@@ -29,7 +29,7 @@ import { toGasTiers } from './utils/gas.js'
 /**
  * The gas prices the manager suggests for normal and urgent transactions.
  *
- * @typedef {Object} ZkevmFeeRates
+ * @typedef {object} ZkevmFeeRates
  * @property {bigint} normal - The gas price for regular transactions, in wei.
  * @property {bigint} fast - The gas price for urgent transactions, in wei.
  */
@@ -42,7 +42,7 @@ export default class WalletManagerPolygonZkevm extends WalletManager {
    * Creates a manager for polygon zkevm wallets.
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or raw seed.
-   * @param {PolygonZkevmWalletConfig} [config] - The node, bundler and fee settings shared by all accounts.
+   * @param {PolygonZkevmWalletConfig | undefined} config - The node, bundler and fee settings shared by all accounts.
    */
   constructor (seed, config = {}) {
     super(seed, config)
@@ -56,6 +56,7 @@ export default class WalletManagerPolygonZkevm extends WalletManager {
     this._config = config
 
     /** @private */
+
     this._zkevm = new ZkevmRpc(config.provider)
 
     /** @private */
@@ -65,7 +66,7 @@ export default class WalletManagerPolygonZkevm extends WalletManager {
   /**
    * Returns the account at an index of the default derivation path.
    *
-   * @param {number} [index] - The last segment of m/44'/60'/0'/0/index (default: 0).
+   * @param {number | undefined} index - The last segment of m/44'/60'/0'/0/index (default: 0).
    * @returns {Promise<WalletAccountPolygonZkevm>} The signing account for that index.
    */
   async getAccount (index = 0) {
@@ -94,7 +95,7 @@ export default class WalletManagerPolygonZkevm extends WalletManager {
   /**
    * Returns the gas prices for the normal and fast tiers.
    *
-   * @param {number} [fastMultiplier] - How much more the fast tier pays than the normal one (default: 1.25).
+   * @param {number} [fastMultiplier=1.25] - How much more the fast tier pays than the normal one.
    * @returns {Promise<ZkevmFeeRates>} The gas prices of the two tiers, in wei.
    */
   async getFeeRates (fastMultiplier = 1.25) {
@@ -120,7 +121,7 @@ export default class WalletManagerPolygonZkevm extends WalletManager {
   }
 
   /**
-   * Disposes every derived account and clears the cache.
+   * Disposes every derived account and clears the cache. See [Spark docs](https://docs.spark.money/wallet/overview).
    */
   dispose () {
     for (const account of this._accounts.values()) {

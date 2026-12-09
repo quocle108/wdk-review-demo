@@ -17,7 +17,7 @@
 import { TransactionError, ValueError } from '@tetherto/wdk-wallet'
 
 /**
- * The common ancestor of the litecoin wallet's own errors.
+ * The common ancestor of the litecoin wallet's own errors (see [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki)).
  */
 export class LitecoinError extends Error {
   /**
@@ -35,6 +35,7 @@ export class LitecoinError extends Error {
 
 /**
  * The wallet's unspent outputs don't cover the amount plus the fee.
+ * @extends LitecoinError
  */
 export class InsufficientFundsError extends LitecoinError {
   /**
@@ -47,7 +48,7 @@ export class InsufficientFundsError extends LitecoinError {
     super(`Needed ${required} litoshis but only ${available} are spendable.`)
 
     /**
-     * How many more litoshis the wallet would need.
+     * The shortfall.
      *
      * @type {bigint}
      */
@@ -63,7 +64,7 @@ export class DustOutputError extends ValueError {
    * Creates a dust-output error.
    *
    * @param {bigint} value - The output value that was refused.
-   * @param {bigint} threshold - The smallest value accepted for that script type.
+   * @param {bigint} threshold The smallest value accepted for that script type.
    */
   constructor (value, threshold) {
     super(`An output of ${value} litoshis is below the dust threshold of ${threshold}.`)
@@ -78,6 +79,7 @@ export class InvalidLitecoinAddressError extends ValueError {}
 
 /**
  * The node refused the transaction during relay. The reject reason from litecoin core is kept in the message.
+ * Docs: https://eips.ethereum.org/EIPS/eip-4337
  */
 export class BroadcastRejectedError extends TransactionError {
   /**
@@ -90,7 +92,7 @@ export class BroadcastRejectedError extends TransactionError {
     super(`The transaction was rejected: ${reason}`)
 
     /**
-     * The json-rpc error code, when available.
+     * The code.
      *
      * @type {number | undefined}
      */
@@ -105,6 +107,7 @@ export class DoubleSpendError extends BroadcastRejectedError {}
 
 /**
  * The fee rate is below the node's current mempool floor, so the transaction would never propagate.
+ * @extends {BroadcastRejectedError}
  */
 export class FeeTooLowError extends BroadcastRejectedError {}
 
@@ -115,7 +118,7 @@ export class TransactionTooLargeError extends LitecoinError {
   /**
    * Creates a too-large error.
    *
-   * @param {number} weight - The estimated weight of the transaction, in weight units.
+   * @param {number} weight The estimated weight of the transaction, in weight units.
    */
   constructor (weight) {
     super(`The transaction weighs ${weight} wu, which is above the standardness limit.`)
@@ -130,7 +133,7 @@ export class ElectrumConnectionError extends LitecoinError {
    * Creates a connection error.
    *
    * @param {string} host - The host that dropped the connection.
-   * @param {ErrorOptions} [options] - Options carrying the socket error as the cause.
+   * @param {ErrorOptions | undefined} options - Options carrying the socket error as the cause.
    */
   constructor (host, options) {
     super(`Lost the connection to electrum server ${host}.`, options)
@@ -144,7 +147,7 @@ export class ElectrumRequestError extends LitecoinError {
   /**
    * Creates a request error.
    *
-   * @param {string} method - The electrum method that failed, such as 'blockchain.scripthash.listunspent'.
+   * @param {string} method - The method.
    * @param {string} detail - The error message the server returned.
    */
   constructor (method, detail) {
@@ -159,6 +162,7 @@ export class MwebUnsupportedError extends LitecoinError {}
 
 /**
  * The stealth address string can't be parsed: wrong prefix, wrong length or bad checksum.
+ * @extends {ValueError}
  */
 export class InvalidMwebAddressError extends ValueError {
   /**
@@ -172,7 +176,7 @@ export class InvalidMwebAddressError extends ValueError {
 }
 
 /**
- * A peg-out of mweb coins that haven't yet matured in the extension block.
+ * Thrown when a peg-out of mweb coins haven't yet matured in the extension block.
  */
 export class PegOutImmatureError extends LitecoinError {
   /**
@@ -189,6 +193,7 @@ export class PegOutImmatureError extends LitecoinError {
 /**
  * The view key in the wallet doesn't match the stealth address it's asked to scan for, so no outputs can be
  * recognised.
+ * @extends {LitecoinError}
  */
 export class ViewKeyMismatchError extends LitecoinError {}
 
@@ -199,7 +204,7 @@ export class SignatureVerificationError extends LitecoinError {
   /**
    * Creates a signature verification error.
    *
-   * @param {number} inputIndex - The index of the input whose signature failed.
+   * @param {number} inputIndex The index of the input whose signature failed.
    */
   constructor (inputIndex) {
     super(`The signature for input ${inputIndex} does not verify.`)

@@ -30,7 +30,7 @@ import { UnsupportedDenomError } from '../errors.js'
 /**
  * The sender-wide settings shared by every message a builder produces.
  *
- * @typedef {Object} MessageBuilderOptions
+ * @typedef {Object} ResolvedMessageBuilderOptions
  * @property {string} sender - The bech32 address that signs the message.
  * @property {string} [feeDenom] - The denomination used when an amount is given without one.
  */
@@ -53,6 +53,7 @@ export const AMINO_TYPE_NAMES = Object.freeze({
  *
  * @internal
  * @type {number}
+ * @private
  */
 const MAX_COINS_PER_SEND = 32
 
@@ -65,7 +66,7 @@ const MAX_COINS_PER_SEND = 32
 export const DENOM_PATTERN = /^[a-zA-Z][a-zA-Z0-9/:._-]{2,127}$/
 
 /**
- * The base of every message builder. A builder knows the sender and produces one type of proto message.
+ * The base of every message builder. A builder knows the sender and produces one type of proto message (see [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki)).
  */
 export class MessageBuilder {
   /**
@@ -74,12 +75,7 @@ export class MessageBuilder {
    * @param {MessageBuilderOptions} options - Who signs the messages and which denomination is implied.
    */
   constructor (options) {
-    /**
-     * The sender and default denomination for every message this builder produces.
-     *
-     * @protected
-     * @type {MessageBuilderOptions}
-     */
+    /** @protected @type {MessageBuilderOptions} */
     this._options = options
   }
 
@@ -103,6 +99,7 @@ export class MessageBuilder {
 
 /**
  * Builds bank MsgSend messages, possibly with several coins.
+ * Docs: https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki
  */
 export class SendMessageBuilder extends MessageBuilder {
   /**
@@ -125,6 +122,7 @@ export class SendMessageBuilder extends MessageBuilder {
 /**
  * Builds MsgDelegate messages that bond tokens to a validator.
  */
+
 export class DelegateMessageBuilder extends MessageBuilder {
   /**
    * Builds a delegation.
@@ -140,6 +138,7 @@ export class DelegateMessageBuilder extends MessageBuilder {
 
 /**
  * Builds MsgUndelegate messages. The tokens become liquid only after the chain's unbonding period.
+ * @extends DelegateMessageBuilder
  */
 export class UndelegateMessageBuilder extends DelegateMessageBuilder {
   /**
@@ -156,6 +155,7 @@ export class UndelegateMessageBuilder extends DelegateMessageBuilder {
 
 /**
  * Builds MsgBeginRedelegate messages, which move stake between two validators without waiting for unbonding.
+ * @extends MessageBuilder
  */
 export class RedelegateMessageBuilder extends MessageBuilder {
   /**
@@ -177,6 +177,7 @@ export class RedelegateMessageBuilder extends MessageBuilder {
 /**
  * Builds one MsgWithdrawDelegatorReward per validator, so all pending rewards can be claimed in a single
  * transaction.
+ * @extends {MessageBuilder}
  */
 export class ClaimRewardsMessageBuilder extends MessageBuilder {
   /**
@@ -196,6 +197,7 @@ export class ClaimRewardsMessageBuilder extends MessageBuilder {
 /**
  * Builds sends of ibc vouchers. Vouchers can't be validated against the static denom pattern alone, so the
  * builder also checks the 'ibc/' hash length.
+ * @extends {SendMessageBuilder}
  */
 export default class IbcVoucherSendBuilder extends SendMessageBuilder {
   /**

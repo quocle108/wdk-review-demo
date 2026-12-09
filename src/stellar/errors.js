@@ -27,6 +27,7 @@ const UNDERFUNDED_CODES = new Set(['op_underfunded', 'op_low_reserve', 'tx_insuf
 /**
  * The prefix every error message produced by this module starts with, so callers can grep logs for it.
  *
+ * @private
  * @type {string}
  */
 const MESSAGE_PREFIX = '[wdk-wallet-stellar]'
@@ -38,7 +39,7 @@ export class StellarWalletError extends Error {
   /**
    * Creates a new error tagged with the module prefix.
    *
-   * @param {string} message - A human-readable explanation of what went wrong.
+   * @param {string} message A human-readable explanation of what went wrong.
    */
   constructor (message) {
     super(`${MESSAGE_PREFIX} ${message}`)
@@ -56,7 +57,7 @@ export class HorizonRequestError extends StellarWalletError {
    *
    * @param {number} status - The HTTP status code Horizon answered with.
    * @param {string} title - The short summary from the problem document.
-   * @param {string[]} [resultCodes] - The operation-level result codes reported for a rejected transaction (default: null).
+   * @param {string[] | undefined} resultCodes - The operation-level result codes reported for a rejected transaction (default: null).
    */
   constructor (status, title, resultCodes = null) {
     super(`Horizon answered ${status}: ${title}`)
@@ -71,7 +72,7 @@ export class HorizonRequestError extends StellarWalletError {
     /**
      * The operation-level result codes, when Horizon rejected a submitted transaction.
      *
-     * @type {string[]}
+     * @type {Array<string>}
      */
     this.resultCodes = resultCodes ?? []
   }
@@ -87,7 +88,7 @@ export class HorizonRequestError extends StellarWalletError {
 }
 
 /**
- * An account that has never been created on the ledger.
+ * Thrown when an account has never been created on the ledger.
  */
 export class AccountNotFoundError extends HorizonRequestError {
   /**
@@ -99,7 +100,7 @@ export class AccountNotFoundError extends HorizonRequestError {
     super(404, `account ${accountId} does not exist`)
 
     /**
-     * The G-address that Horizon could not find.
+     * The account id.
      *
      * @type {string}
      */
@@ -115,7 +116,7 @@ export class ReserveViolationError extends StellarWalletError {
    * Creates a new error describing the reserve shortfall.
    *
    * @param {bigint} required - The minimum balance, in stroops, the account must keep.
-   * @param {bigint} available - The balance, in stroops, that would remain after the payment.
+   * @param {bigint} available The balance, in stroops, that would remain after the payment.
    */
   constructor (required, available) {
     super(`the payment would leave ${available} stroops, below the ${required} stroop reserve`)
@@ -128,7 +129,7 @@ export class ReserveViolationError extends StellarWalletError {
     this.required = required
 
     /**
-     * The balance, in stroops, that would remain after the payment.
+     * The available.
      *
      * @type {bigint}
      */
@@ -143,7 +144,7 @@ export class MissingTrustlineError extends StellarWalletError {
   /**
    * Creates a new error naming the asset and the destination.
    *
-   * @param {string} destination - The G-address that lacks the trustline.
+   * @param {string} destination - The destination.
    * @param {string} asset - The asset in `CODE:ISSUER` form.
    */
   constructor (destination, asset) {
@@ -159,7 +160,7 @@ export class InvalidMemoError extends ValueError {
    * Creates a new error for the rejected memo.
    *
    * @param {string} kind - The memo type that was requested.
-   * @param {string} reason - Why the memo value cannot be encoded as that type.
+   * @param {string} reason
    */
   constructor (kind, reason) {
     super(`invalid ${kind} memo: ${reason}`)
@@ -173,7 +174,7 @@ export class InvalidAssetError extends ValueError {
   /**
    * Creates a new error for the malformed asset descriptor.
    *
-   * @param {string} descriptor - The asset string the caller passed in.
+   * @param {string} descriptor The asset string the caller passed in.
    */
   constructor (descriptor) {
     super(`cannot parse asset '${descriptor}'`)
@@ -188,7 +189,7 @@ export class SimulationFailedError extends StellarWalletError {
    * Creates a new error carrying the diagnostic events of the failed simulation.
    *
    * @param {string} reason - The error string returned by the `simulateTransaction` RPC call.
-   * @param {string[]} [events] - The base64 XDR diagnostic events emitted during simulation (default: null).
+   * @param {string[]} [events=null] - The base64 XDR diagnostic events emitted during simulation.
    */
   constructor (reason, events = null) {
     super(`simulation failed: ${reason}`)
@@ -205,6 +206,7 @@ export class SimulationFailedError extends StellarWalletError {
 /**
  * Archived ledger entries in the footprint of a Soroban invocation, which need a restore operation before the
  * invocation can run.
+ * @extends SimulationFailedError
  */
 export class ArchivedEntryError extends SimulationFailedError {
   /**
@@ -218,7 +220,7 @@ export class ArchivedEntryError extends SimulationFailedError {
 }
 
 /**
- * A strict-send or strict-receive path search that found no route between the two assets.
+ * Thrown when a strict-send or strict-receive path search found no route between the two assets.
  */
 export class NoPathFoundError extends StellarWalletError {
   /**
@@ -233,7 +235,7 @@ export class NoPathFoundError extends StellarWalletError {
 }
 
 /**
- * A signed transaction that reached Horizon after its upper time bound had passed.
+ * Thrown when a signed transaction reached Horizon after its upper time bound had passed.
  */
 export class TransactionExpiredError extends HorizonRequestError {
   /**

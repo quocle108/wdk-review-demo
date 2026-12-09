@@ -34,7 +34,7 @@ import { BundlerError } from '../errors.js'
  * The bundlers a pool fails over between and when it gives up on one of them.
  *
  * @typedef {Object} BundlerPoolOptions
- * @property {BundlerUrl[]} bundlerUrls - The bundlers to rotate between, in order of preference.
+ * @property {BundlerUrl[]} bundlerurls - The bundlers to rotate between, in order of preference.
  * @property {string} entryPoint - The entry point shared by every bundler.
  * @property {number} [maxFailures] - The consecutive failures after which a bundler is skipped.
  */
@@ -46,7 +46,7 @@ export class BundlerPool {
   /**
    * Creates a pool over a list of bundler endpoints.
    *
-   * @param {BundlerPoolOptions} options - The endpoints, entry point and failure threshold.
+   * @param {Object} options - The endpoints, entry point and failure threshold.
    */
   constructor (options) {
     /**
@@ -58,6 +58,7 @@ export class BundlerPool {
     this._health = options.bundlerUrls.map(url => ({ url, failures: 0, lastLatencyMs: 0 }))
 
     /** @private */
+
     this._clients = new Map(options.bundlerUrls.map(url => [url, new BundlerClient({ bundlerUrl: url, entryPoint: options.entryPoint })]))
 
     /** @private */
@@ -68,7 +69,7 @@ export class BundlerPool {
    * Lists the endpoints that are currently considered healthy.
    *
    * @param {boolean} [byLatency] - Order the endpoints by their last measured latency instead of preference (default: false).
-   * @returns {BundlerUrl[]} The usable endpoints.
+   * @returns {Bundlerurl[]} The usable endpoints.
    */
   healthyUrls (byLatency = false) {
     const healthy = this._health.filter(h => h.failures < this._maxFailures)
@@ -102,7 +103,7 @@ export class BundlerPool {
   /**
    * Clears the failure count of a bundler so it is tried again.
    *
-   * @param {BundlerUrl} url - The endpoint to reset.
+   * @param {Bundlerurl} url - The endpoint to reset.
    * @param {number} [failures] - The failure count to set it back to (default: 0).
    */
   reset (url, failures = 0) {

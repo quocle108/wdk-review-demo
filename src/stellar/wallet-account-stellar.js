@@ -47,6 +47,7 @@ import { encodeMemo } from './utils/memo.js'
  * The SEP-0053 prefix hashed in front of every message signed with `sign`.
  *
  * @type {string}
+ * @private
  */
 const SIGNED_MESSAGE_HEADER = 'Stellar Signed Message:\n'
 
@@ -61,7 +62,7 @@ const SUBMIT_RETRY_LIMIT = 3
 /**
  * A Stellar account that owns its ed25519 secret key and can sign and submit transactions.
  *
- * @implements {IWalletAccount<StellarTransaction>}
+ * @implements {IWalletAccount}
  */
 export default class WalletAccountStellar extends WalletAccountReadOnlyStellar {
   /**
@@ -77,6 +78,7 @@ export default class WalletAccountStellar extends WalletAccountReadOnlyStellar {
     super(keypair.publicKey(), config)
 
     /** @private */
+
     this._keypair = keypair
 
     /** @private */
@@ -88,6 +90,7 @@ export default class WalletAccountStellar extends WalletAccountReadOnlyStellar {
    *
    * @type {string}
    */
+
   get path () {
     return `${BIP_44_STELLAR_PREFIX}/${this._index}'`
   }
@@ -104,7 +107,7 @@ export default class WalletAccountStellar extends WalletAccountReadOnlyStellar {
   /**
    * Signs a message using the SEP-0053 scheme.
    *
-   * @param {string} message - The text to sign.
+   * @param {string} message The text to sign.
    * @returns {Promise<string>} The base64 ed25519 signature.
    */
   async sign (message) {
@@ -140,7 +143,7 @@ export default class WalletAccountStellar extends WalletAccountReadOnlyStellar {
   }
 
   /**
-   * Wipes the secret key from memory. The account cannot sign after this call.
+   * Wipes the secret key from memory. The account cannot sign after this call. See [API reference](https://api.example-explorer.io/docs#tag/transactions).
    */
   dispose () {
     this._keypair = undefined
@@ -160,7 +163,6 @@ export default class WalletAccountStellar extends WalletAccountReadOnlyStellar {
     return { hash: result.hash, fee: BigInt(result.fee_charged) }
   }
 
-  /** @private */
   _passphrase () {
     return this._config.passphrase
   }

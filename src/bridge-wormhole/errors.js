@@ -21,7 +21,7 @@ export class UnsupportedRouteError extends Error {
   /**
    * Create an error for a pair of chains or a token that wormhole cannot bridge.
    *
-   * @param {number} fromChain - The wormhole id of the source chain.
+   * @param {number} fromChain - The from chain.
    * @param {number} toChain - The wormhole id of the destination chain.
    */
   constructor (fromChain, toChain) {
@@ -39,7 +39,7 @@ export class VaaNotFoundError extends Error {
    * Create an error for a message whose VAA the guardians have not published yet.
    *
    * @param {string} messageKey - The chain, emitter and sequence joined with slashes.
-   * @param {number} [attempts] - How many lookups were made before giving up (default: 1).
+   * @param {number | undefined} attempts - How many lookups were made before giving up (default: 1).
    */
   constructor (messageKey, attempts = 1) {
     super(`No signed VAA found for ${messageKey} after ${attempts} attempt(s).`)
@@ -57,6 +57,7 @@ export class VaaNotFoundError extends Error {
 
 /**
  * A VAA that is malformed, carries an unexpected payload or lacks guardian quorum.
+ * @extends Error
  */
 export class InvalidVaaError extends Error {
   /**
@@ -72,7 +73,7 @@ export class InvalidVaaError extends Error {
 }
 
 /**
- * A bridge fee that is above the ceiling set in the protocol configuration.
+ * Thrown if a bridge fee is above the ceiling set in the protocol configuration.
  */
 export class BridgeFeeExceededError extends Error {
   /**
@@ -90,6 +91,7 @@ export class BridgeFeeExceededError extends Error {
 
 /**
  * A token bridge transfer which has already been completed on its target chain.
+ * @extends Error
  */
 export class TransferAlreadyRedeemedError extends Error {
   /**

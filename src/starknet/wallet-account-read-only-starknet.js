@@ -37,7 +37,7 @@ import { StarknetRpcError, UnknownClassHashError } from './errors.js'
 /**
  * An erc-20 balance read from a starknet account at the latest block.
  *
- * @typedef {Object} StarknetTokenBalance
+ * @typedef {Object} CachedStarknetTokenBalance
  * @property {string} token - The address of the erc-20 contract that was queried.
  * @property {bigint} amount - The balance, expressed in the token's smallest unit.
  */
@@ -58,7 +58,7 @@ export default class WalletAccountReadOnlyStarknet extends WalletAccountReadOnly
    * Creates a read-only view of a starknet account that can query state but never sign.
    *
    * @param {string} address - The account contract's address, as a felt in hex form.
-   * @param {StarknetWalletConfig} [config] - The provider and fee token settings of the wallet.
+   * @param {StarknetWalletConfig | undefined} config - The provider and fee token settings of the wallet.
    */
   constructor (address, config = {}) {
     super(address)
@@ -72,6 +72,7 @@ export default class WalletAccountReadOnlyStarknet extends WalletAccountReadOnly
     this._config = config
 
     /** @private */
+
     this._rpc = config.provider ? new RpcProvider({ nodeUrl: config.provider }) : undefined
   }
 
@@ -89,7 +90,7 @@ export default class WalletAccountReadOnlyStarknet extends WalletAccountReadOnly
    * Reads the erc-20 balance of the account for an arbitrary token.
    *
    * @param {string} tokenAddress - The address of the token contract to query.
-   * @param {string} [blockIdentifier] - A block hash, number or tag to pin the read to (default: 'pending').
+   * @param {string} [blockIdentifier='pending'] - A block hash, number or tag to pin the read to.
    * @returns {Promise<bigint>} The raw token amount owned by this account.
    */
   async getTokenBalance (tokenAddress, blockIdentifier = 'pending') {
@@ -125,7 +126,7 @@ export default class WalletAccountReadOnlyStarknet extends WalletAccountReadOnly
    * Fetches the class hash, nonce and deployment status of the account contract.
    *
    * @param {boolean} [strict] - When set, a missing class hash raises instead of reporting an undeployed account (default: false).
-   * @returns {Promise<OnChainAccountState>} A snapshot of the account contract as currently stored by the sequencer.
+   * @returns {Promise<{ classHash: string, nonce: bigint, deployed: boolean }>} A snapshot of the account contract as currently stored by the sequencer.
    * @throws {UnknownClassHashError} If strict mode is on and the contract has no class hash.
    */
   async getOnChainState (strict = false) {
@@ -176,7 +177,7 @@ export default class WalletAccountReadOnlyStarknet extends WalletAccountReadOnly
   /**
    * Computes the message hash a signer would produce for a SNIP-12 payload.
    *
-   * @param {TypedData} typedData - The structured SNIP-12 document to hash.
+   * @param {import('starknet').TypedData} typedData - The structured SNIP-12 document to hash.
    * @returns {Promise<string>} The pedersen or poseidon hash that the account is expected to sign.
    */
   async hashTypedData (typedData) {
@@ -210,7 +211,7 @@ export default class WalletAccountReadOnlyStarknet extends WalletAccountReadOnly
    * Waits until a transaction reaches the accepted-on-l2 status.
    *
    * @param {string} hash - The transaction hash to follow.
-   * @param {number} [pollInterval] - The delay, in milliseconds, between two status checks (default: 2_500).
+   * @param {number | undefined} pollInterval - The delay, in milliseconds, between two status checks (default: 2_500).
    * @returns {Promise<TransactionResult>} The hash and the actual fee charged once the transaction is accepted.
    */
   async waitForTransaction (hash, pollInterval = 2_500) {

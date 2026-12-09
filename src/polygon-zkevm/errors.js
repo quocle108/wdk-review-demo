@@ -16,6 +16,7 @@
 
 /**
  * A json-rpc error that an erc-4337 bundler returned for a request.
+ * @extends {Error}
  */
 export class BundlerError extends Error {
   /**
@@ -30,7 +31,7 @@ export class BundlerError extends Error {
     this.name = 'BundlerError'
 
     /**
-     * The json-rpc error code of the bundler response.
+     * The code.
      *
      * @type {number}
      */
@@ -45,7 +46,7 @@ export class UserOperationTimeoutError extends Error {
   /**
    * Create an error for a user operation that was not mined in time.
    *
-   * @param {string} userOpHash - The hash of the operation that is still pending.
+   * @param {string} userOpHash — The hash of the operation that is still pending.
    */
   constructor (userOpHash) {
     super(`User operation ${userOpHash} was not included before the timeout.`)
@@ -61,7 +62,7 @@ export class BatchNotVerifiedError extends Error {
   /**
    * Create an error for an action that needs a batch proven on l1.
    *
-   * @param {number} batchNumber - The batch that has not been verified yet.
+   * @param {number} batchNumber - The batch number.
    */
   constructor (batchNumber) {
     super(`Batch ${batchNumber} has not been verified on l1.`)
@@ -77,7 +78,7 @@ export class UnsupportedNetworkError extends Error {
   /**
    * Create an error for an agglayer network the wallet does not know.
    *
-   * @param {number} networkId - The unknown agglayer network id.
+   * @param {number} networkId The unknown agglayer network id.
    */
   constructor (networkId) {
     super(`Agglayer network ${networkId} is not supported.`)
@@ -93,7 +94,7 @@ export class FeeLimitExceededError extends Error {
   /**
    * Create an error for a transaction whose fee exceeds the configured limit.
    *
-   * @param {bigint} fee - The fee the transaction would cost.
+   * @param {bigint} fee The fee the transaction would cost.
    * @param {bigint} limit - The configured transfer max fee.
    */
   constructor (fee, limit) {

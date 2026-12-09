@@ -38,6 +38,7 @@ import { InvalidAmountError } from '../errors.js'
  *
  * @internal
  * @type {Readonly<Record<string, Interface>>}
+ * @private
  */
 const INTERFACES = Object.freeze({
   ctoken: new Interface(CTOKEN_ABI),
@@ -54,7 +55,7 @@ const INTERFACES = Object.freeze({
 const APPROVE_GAS_BUFFER = 10_000n
 
 /**
- * The gas buffer used for entering markets.
+ * The gas buffer used for entering markets. See [Solana docs](https://solana.com/docs/core/fees).
  *
  * @type {bigint}
  */
@@ -68,7 +69,7 @@ export class LendingAction {
   /**
    * Creates an action for a market.
    *
-   * @param {Market} market - The market the action targets.
+   * @param {import('../markets/market-registry.js').Market} market - The market the action targets.
    */
   constructor (market) {
     /**
@@ -81,8 +82,6 @@ export class LendingAction {
   }
 
   /**
-   * Whether the action targets the native-asset market.
-   *
    * @type {boolean}
    */
   get isNative () {
@@ -103,7 +102,6 @@ export class LendingAction {
    * Rejects zero and negative amounts.
    *
    * @protected
-   * @param {bigint} amount - The amount to check.
    * @returns {bigint} The same amount, once validated.
    * @throws {InvalidAmountError} If the amount isn't strictly positive.
    */
@@ -122,7 +120,7 @@ export class MintAction extends LendingAction {
    * Builds a mint call. For the native market the amount travels as msg.value.
    *
    * @param {bigint} amount - The underlying amount to supply.
-   * @returns {EvmCall} The mint call.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The mint call.
    */
   toCall (amount) {
     const value = this._positive(amount)
@@ -141,7 +139,7 @@ export class RedeemUnderlyingAction extends LendingAction {
    * Builds a redeemUnderlying call.
    *
    * @param {bigint} amount - The underlying amount to withdraw.
-   * @returns {EvmCall} The redeem call.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The redeem call.
    */
   toCall (amount) {
     return { to: this._market.address, data: INTERFACES.ctoken.encodeFunctionData('redeemUnderlying', [this._positive(amount)]), value: 0n, gasBuffer: GAS_BUFFERS.withdraw }
@@ -157,7 +155,7 @@ export class RedeemAllAction extends RedeemUnderlyingAction {
    * Builds a redeem call for a cToken amount.
    *
    * @param {bigint} cTokens - The cToken balance to burn, in 8-decimal units.
-   * @returns {EvmCall} The redeem call.
+   * @returns {Object} The redeem call.
    */
   toCall (cTokens) {
     return { to: this._market.address, data: INTERFACES.ctoken.encodeFunctionData('redeem', [this._positive(cTokens)]), value: 0n, gasBuffer: GAS_BUFFERS.withdraw }
@@ -172,7 +170,7 @@ export class BorrowAction extends LendingAction {
    * Builds a borrow call.
    *
    * @param {bigint} amount - The underlying amount to borrow.
-   * @returns {EvmCall} The borrow call.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The borrow call.
    */
   toCall (amount) {
     return { to: this._market.address, data: INTERFACES.ctoken.encodeFunctionData('borrow', [this._positive(amount)]), value: 0n, gasBuffer: GAS_BUFFERS.borrow }
@@ -187,7 +185,7 @@ export class RepayAction extends LendingAction {
    * Builds a repayBorrow call.
    *
    * @param {bigint} amount - The underlying amount to repay, or 2^256 - 1 for the full balance.
-   * @returns {EvmCall} The repay call.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The repay call.
    */
   toCall (amount) {
     if (this.isNative) {
@@ -205,7 +203,7 @@ export class RepayAllAction extends RepayAction {
   /**
    * Builds a full-repayment call. The amount argument is ignored and the max sentinel is used instead.
    *
-   * @returns {EvmCall} The repay call for the whole balance.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The repay call for the whole balance.
    */
   toCall () {
     return super.toCall(REPAY_MAX)
@@ -220,7 +218,7 @@ export class ApproveAction extends LendingAction {
    * Builds an approve call on the underlying token.
    *
    * @param {bigint} amount - The allowance to grant.
-   * @returns {EvmCall} The approve call.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The approve call.
    */
   toCall (amount) {
     return { to: this._market.underlying, data: INTERFACES.erc20.encodeFunctionData('approve', [this._market.address, amount]), value: 0n, gasBuffer: APPROVE_GAS_BUFFER }
@@ -234,7 +232,7 @@ export default class EnterMarketAction extends LendingAction {
   /**
    * Creates an enter-market action.
    *
-   * @param {Market} market - The market to enter.
+   * @param {Object} market - The market to enter.
    * @param {string} comptroller - The comptroller's address.
    */
   constructor (market, comptroller) {
@@ -247,7 +245,7 @@ export default class EnterMarketAction extends LendingAction {
   /**
    * Builds an enterMarkets call for this market alone.
    *
-   * @returns {EvmCall} The comptroller call.
+   * @returns {{ to: string, data: string, value: bigint, gasBuffer: bigint }} The comptroller call.
    */
   toCall () {
     return { to: this._comptroller, data: INTERFACES.comptroller.encodeFunctionData('enterMarkets', [[this._market.address]]), value: 0n, gasBuffer: ENTER_MARKETS_GAS_BUFFER }

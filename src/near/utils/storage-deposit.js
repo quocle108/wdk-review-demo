@@ -29,7 +29,7 @@ import { StorageNotRegisteredError } from '../errors.js'
 /**
  * The storage balance an account holds with a contract (nep-145).
  *
- * @typedef {Object} StorageBalance
+ * @typedef {Object} CachedStorageBalance
  * @property {bigint} total - The yoctonear deposited for storage.
  * @property {bigint} available - The part of the deposit not yet used by state.
  */
@@ -46,7 +46,7 @@ import { StorageNotRegisteredError } from '../errors.js'
 /**
  * Gas settings for the `storage_deposit` call.
  *
- * @typedef {Object} StorageDepositGas
+ * @typedef {object} StorageDepositGas
  * @property {bigint} prepaid - The gas attached to the call.
  * @property {boolean} registrationOnly - Whether to ask the contract to refund anything above the minimum.
  */
@@ -62,7 +62,7 @@ export default class StorageDepositPlanner {
   /**
    * Creates a planner that works out storage deposits for one token contract.
    *
-   * @param {NearRpcClient} client - The rpc client used to view the contract.
+   * @param {Object} client - The rpc client used to view the contract.
    * @param {string} contractId - The nep-141 token contract.
    */
   constructor (client, contractId) {
@@ -75,7 +75,7 @@ export default class StorageDepositPlanner {
     this._client = client
 
     /**
-     * The token contract the planner targets.
+     * The contract id.
      *
      * @protected
      * @type {string}
@@ -90,12 +90,7 @@ export default class StorageDepositPlanner {
      */
     this._bounds = undefined
 
-    /**
-     * The storage balances already looked up, keyed by account id.
-     *
-     * @protected
-     * @type {Map<string, StorageBalance>}
-     */
+    /** @protected @type {Map<string, StorageBalance>} */
     this._balances = new Map()
 
     /**
@@ -110,9 +105,9 @@ export default class StorageDepositPlanner {
      * The requirement computed by the last call to `plan`.
      *
      * @protected
-     * @type {StorageRequirement | undefined}
+     * @type {StorageRequirement | null}
      */
-    this._lastRequirement = undefined
+    this._lastRequirement = null
   }
 
   /**
@@ -134,7 +129,7 @@ export default class StorageDepositPlanner {
    * Returns the storage balance an account holds with the contract.
    *
    * @param {string} accountId - The account to look up.
-   * @returns {Promise<StorageBalance>} The total and unused deposit of the account.
+   * @returns {Promise<{ total: bigint, available: bigint }>} The total and unused deposit of the account.
    * @throws {StorageNotRegisteredError} If the account has never registered with the contract.
    */
   async getBalanceOf (accountId) {
@@ -181,7 +176,6 @@ export default class StorageDepositPlanner {
    * @protected
    * @param {string} methodName - The view method to call.
    * @param {Record<string, unknown>} args - The json arguments of the method.
-   * @returns {Promise<any>} The decoded json result of the view call.
    */
   async _view (methodName, args) {
     const result = await this._client.query({

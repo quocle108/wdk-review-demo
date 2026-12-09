@@ -27,7 +27,7 @@ import ProtocolParametersCache from './utils/protocol-parameters.js'
 /**
  * The root key derived from the seed, from which every account key is derived.
  *
- * @typedef {Object} CardanoRootKey
+ * @typedef {Object} InternalCardanoRootKey
  * @property {Uint8Array} key - The 96-byte bip32-ed25519 extended root key.
  * @property {'icarus' | 'ledger'} scheme - The master key generation scheme used.
  */
@@ -45,7 +45,7 @@ import ProtocolParametersCache from './utils/protocol-parameters.js'
  * The byte sizes of a typical transfer used to turn the linear fee into a single rate.
  *
  * @typedef {Object} TypicalTransferSize
- * @property {number} normal - The bytes of a one-input, two-output transfer.
+ * @property {number} normal The bytes of a one-input, two-output transfer.
  * @property {number} fast - The bytes of a transfer padded with a larger validity interval and metadata.
  */
 
@@ -61,7 +61,7 @@ export default class WalletManagerCardano extends WalletManager {
    * Creates a manager for cardano accounts derived from one seed.
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or the entropy bytes.
-   * @param {CardanoWalletConfig} config - The provider and fee settings shared by every account.
+   * @param {import('./wallet-account-cardano.js').CardanoWalletConfig} config - The provider and fee settings shared by every account.
    */
   constructor (seed, config) {
     super(seed, config)
@@ -75,7 +75,7 @@ export default class WalletManagerCardano extends WalletManager {
     this._config = config
 
     /**
-     * The master key, derived on the first call to `getAccount`.
+     * The root key.
      *
      * @protected
      * @type {CardanoRootKey | undefined}
@@ -96,6 +96,7 @@ export default class WalletManagerCardano extends WalletManager {
      * @protected
      * @type {BlockfrostClient | undefined}
      */
+
     this._feeProvider = undefined
 
     /**
@@ -110,9 +111,9 @@ export default class WalletManagerCardano extends WalletManager {
      * The fee coefficients from the last call to `getFeeRates`.
      *
      * @protected
-     * @type {CardanoFeeSnapshot | undefined}
+     * @type {CardanoFeeSnapshot | null}
      */
-    this._feeSnapshot = undefined
+    this._feeSnapshot = null
 
     /**
      * The typical transfer sizes used to turn coefficients into rates.
@@ -126,7 +127,7 @@ export default class WalletManagerCardano extends WalletManager {
   /**
    * Returns the account at the given index.
    *
-   * @param {number} [index] - The cip-1852 account index (default: 0).
+   * @param {number | undefined} index - The cip-1852 account index (default: 0).
    * @returns {Promise<WalletAccountCardano>} The signing account at that index.
    */
   async getAccount (index = 0) {
@@ -165,6 +166,7 @@ export default class WalletManagerCardano extends WalletManager {
   /**
    * Disposes every account and wipes the root key.
    */
+
   dispose () {
     for (const account of this._accounts.values()) {
       account.dispose()

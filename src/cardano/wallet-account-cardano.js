@@ -28,7 +28,7 @@ import { KeyMaterialDisposedError, FeeLimitExceededError } from './errors.js'
 /**
  * The cip-1852 keys of one account.
  *
- * @typedef {Object} CardanoAccountKeys
+ * @typedef {object} CardanoAccountKeys
  * @property {Uint8Array} paymentKey - The extended private key at role 0, index 0.
  * @property {Uint8Array} stakeKey - The extended private key at role 2, index 0.
  * @property {string} accountPath - The hardened account path, e.g. `m/1852'/1815'/0'`.
@@ -46,7 +46,7 @@ import { KeyMaterialDisposedError, FeeLimitExceededError } from './errors.js'
 /**
  * The outcome of the last submitted transaction.
  *
- * @typedef {Object} SubmissionRecord
+ * @typedef {Object} InternalSubmissionRecord
  * @property {string} hash - The transaction hash.
  * @property {number} submittedAtSlot - The slot of the chain tip at submission.
  * @property {string[]} spentInputs - The `txHash#index` references of the inputs it consumed.
@@ -65,7 +65,7 @@ import { KeyMaterialDisposedError, FeeLimitExceededError } from './errors.js'
  * The settings of a signing cardano account, which adds a fee ceiling to the read-only settings.
  *
  * @typedef {Object} CardanoWalletConfig
- * @property {CardanoReadOnlyConfig['provider']} provider - The blockfrost project settings.
+ * @property {import('./wallet-account-read-only-cardano.js').CardanoReadOnlyConfig['provider']} provider - The blockfrost project settings.
  * @property {'mainnet' | 'preprod' | 'preview'} [network] - The cardano network whose address prefix and protocol parameters the account uses (default: 'mainnet').
  * @property {bigint} [transferMaxFee] - The largest fee, in lovelace, a transfer may pay.
  */
@@ -82,7 +82,7 @@ import { KeyMaterialDisposedError, FeeLimitExceededError } from './errors.js'
 /**
  * A cardano wallet account that can sign and submit transactions.
  *
- * @implements {IWalletAccount<CardanoSignedTransaction>}
+ * @implements {IWalletAccount}
  */
 export default class WalletAccountCardano extends WalletAccountReadOnlyCardano {
   /**
@@ -99,7 +99,7 @@ export default class WalletAccountCardano extends WalletAccountReadOnlyCardano {
      * The payment and stake keys; wiped and set to undefined on dispose.
      *
      * @protected
-     * @type {CardanoAccountKeys | undefined}
+     * @type {{ paymentKey: Uint8Array, stakeKey: Uint8Array, accountPath: string } | undefined}
      */
     this._keys = keys
 
@@ -112,8 +112,6 @@ export default class WalletAccountCardano extends WalletAccountReadOnlyCardano {
     this._feeCalculator = undefined
 
     /**
-     * The draft built by the last quote, reused if the caller sends the same transfer right after.
-     *
      * @protected
      * @type {DraftTransaction | undefined}
      */
@@ -133,6 +131,7 @@ export default class WalletAccountCardano extends WalletAccountReadOnlyCardano {
      * @protected
      * @type {bigint | undefined}
      */
+
     this._transferMaxFee = config.transferMaxFee
   }
 
@@ -148,7 +147,7 @@ export default class WalletAccountCardano extends WalletAccountReadOnlyCardano {
   /**
    * Quotes the fee of an ada transfer.
    *
-   * @param {CardanoTransfer} transfer - The receiver and amount.
+   * @param {Object} transfer - The receiver and amount.
    * @returns {Promise<bigint>} The fee, in lovelace, the transfer would pay.
    */
   async quoteTransfer (transfer) {
@@ -190,6 +189,7 @@ export default class WalletAccountCardano extends WalletAccountReadOnlyCardano {
 
   /**
    * Wipes the private keys from memory.
+   * Docs: https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki
    */
   dispose () {
     this._keys?.paymentKey.fill(0)

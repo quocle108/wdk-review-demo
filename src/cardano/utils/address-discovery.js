@@ -19,7 +19,7 @@
 /**
  * A derived payment address and its place in the derivation tree.
  *
- * @typedef {Object} DerivedAddress
+ * @typedef {object} DerivedAddress
  * @property {string} address - The bech32 base address.
  * @property {0 | 1} role - Zero for external (receive) addresses, one for internal (change) addresses.
  * @property {number} index - The address index under that role.
@@ -37,7 +37,7 @@
  * The result of a full discovery pass.
  *
  * @typedef {Object} DiscoveryReport
- * @property {DerivedAddress[]} used - Every address that has at least one transaction.
+ * @property {Array<DerivedAddress>} used - Every address that has at least one transaction.
  * @property {DerivedAddress} nextReceive - The first unused external address.
  * @property {DerivedAddress} nextChange - The first unused internal address.
  */
@@ -50,11 +50,7 @@
  * @property {number} internal - The number of unused change addresses scanned past the last used one.
  */
 
-/**
- * The gap limits recommended by cip-1852.
- *
- * @type {GapLimits}
- */
+/** @type {GapLimits} */
 export const CIP1852_GAP_LIMITS = { external: 20, internal: 6 }
 
 export default class AddressDiscovery {
@@ -72,6 +68,7 @@ export default class AddressDiscovery {
      * @protected
      * @type {BlockfrostClient}
      */
+
     this._provider = provider
 
     /**
@@ -86,7 +83,7 @@ export default class AddressDiscovery {
      * The gap limits in use.
      *
      * @protected
-     * @type {GapLimits}
+     * @type {Object}
      */
     this._gapLimits = gapLimits
 
@@ -102,9 +99,9 @@ export default class AddressDiscovery {
      * The scan progress of the change chain.
      *
      * @protected
-     * @type {ChainScanState | undefined}
+     * @type {ChainScanState | null}
      */
-    this._internalState = undefined
+    this._internalState = null
 
     /**
      * The report of the last completed pass.
@@ -114,12 +111,7 @@ export default class AddressDiscovery {
      */
     this._report = undefined
 
-    /**
-     * The address handed out by the last call to `nextReceiveAddress`.
-     *
-     * @protected
-     * @type {DerivedAddress | undefined}
-     */
+    /** @protected @type {DerivedAddress | undefined} */
     this._issuedReceive = undefined
 
     /**
@@ -134,7 +126,7 @@ export default class AddressDiscovery {
   /**
    * Scans both chains until the gap limits are reached.
    *
-   * @returns {Promise<DiscoveryReport>} The used addresses and the next free receive and change addresses.
+   * @returns {Promise<{ used: DerivedAddress[], nextReceive: DerivedAddress, nextChange: DerivedAddress }>} The used addresses and the next free receive and change addresses.
    */
   async discover () {
     const tip = await this._provider.get('/blocks/latest')
@@ -171,7 +163,6 @@ export default class AddressDiscovery {
     return this._issuedReceive
   }
 
-  /** @private */
   _at (role, index) {
     return { address: this._derive(role, index), role, index }
   }

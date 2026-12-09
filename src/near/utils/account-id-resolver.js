@@ -30,7 +30,7 @@ import { InvalidAccountIdError } from '../errors.js'
 /**
  * The existence check of an account id.
  *
- * @typedef {Object} AccountPresence
+ * @typedef {Object} InternalAccountPresence
  * @property {string} accountId - The id that was checked.
  * @property {boolean} exists - Whether the account is on chain.
  * @property {number} checkedAt - When the check ran, in milliseconds since the epoch.
@@ -47,7 +47,7 @@ import { InvalidAccountIdError } from '../errors.js'
 /**
  * The account id length limits enforced by the protocol.
  *
- * @type {AccountIdLimits}
+ * @type {{ minLength: number, maxLength: number }}
  */
 export const ACCOUNT_ID_LIMITS = { minLength: 2, maxLength: 64 }
 
@@ -63,7 +63,7 @@ export default class AccountIdResolver {
      * The node connection used for the `view_account` existence checks.
      *
      * @protected
-     * @type {NearRpcClient}
+     * @type {Object}
      */
     this._client = client
 
@@ -75,12 +75,7 @@ export default class AccountIdResolver {
      */
     this._presenceTtl = presenceTtl
 
-    /**
-     * The existence checks done so far, keyed by account id.
-     *
-     * @protected
-     * @type {Map<string, AccountPresence>}
-     */
+    /** @protected @type {Map<string, AccountPresence>} */
     this._presence = new Map()
 
     /**
@@ -95,9 +90,9 @@ export default class AccountIdResolver {
      * The id parsed most recently, with its parts.
      *
      * @protected
-     * @type {AccountIdParts | undefined}
+     * @type {AccountIdParts | null}
      */
-    this._lastParsed = undefined
+    this._lastParsed = null
 
     /**
      * The registrar account of the network (e.g. `near` or `testnet`), read from the node on demand.
@@ -111,9 +106,9 @@ export default class AccountIdResolver {
      * The result of the last existence check, kept for quick re-validation in forms.
      *
      * @protected
-     * @type {AccountPresence | undefined}
+     * @type {AccountPresence | null}
      */
-    this._lastPresence = undefined
+    this._lastPresence = null
   }
 
   /**
@@ -146,7 +141,7 @@ export default class AccountIdResolver {
    * Checks whether an account exists on chain.
    *
    * @param {string} accountId - The id to check.
-   * @returns {Promise<AccountPresence>} Whether the account exists and when that was checked.
+   * @returns {Promise<{ accountId: string, exists: boolean, checkedAt: number }>} Whether the account exists and when that was checked.
    */
   async checkPresence (accountId) {
     const stored = this._presence.get(accountId)

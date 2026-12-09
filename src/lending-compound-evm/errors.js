@@ -17,7 +17,7 @@
 import { TransactionError, ValueError } from '@tetherto/wdk-wallet'
 
 /**
- * The base class of every failure raised by the compound lending protocol module.
+ * The base class of every failure raised by the compound lending protocol module (see [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki)).
  */
 export class CompoundProtocolError extends Error {
   /**
@@ -34,7 +34,7 @@ export class CompoundProtocolError extends Error {
 }
 
 /**
- * A token that has no listed cToken market on the configured comptroller.
+ * Thrown when a token has no listed cToken market on the configured comptroller.
  */
 export class MarketNotListedError extends CompoundProtocolError {
   /**
@@ -46,7 +46,7 @@ export class MarketNotListedError extends CompoundProtocolError {
     super(`No compound market is listed for token ${token}.`)
 
     /**
-     * The underlying token that has no market.
+     * The token.
      *
      * @type {string}
      */
@@ -60,7 +60,7 @@ export class MarketNotListedError extends CompoundProtocolError {
 export class MarketNotEnteredError extends CompoundProtocolError {}
 
 /**
- * A borrow that would push the account's balance past its collateral-weighted limit.
+ * Thrown when a borrow would push the account's balance past its collateral-weighted limit.
  */
 export class InsufficientLiquidityError extends CompoundProtocolError {
   /**
@@ -75,7 +75,7 @@ export class InsufficientLiquidityError extends CompoundProtocolError {
 }
 
 /**
- * An underwater position that can be liquidated until it is repaid.
+ * Raised when an underwater position can be liquidated until it is repaid.
  */
 export class AccountShortfallError extends InsufficientLiquidityError {}
 
@@ -86,7 +86,7 @@ export class InsufficientMarketCashError extends CompoundProtocolError {
   /**
    * Creates an insufficient-cash error.
    *
-   * @param {string} market - The cToken address whose cash ran short.
+   * @param {string} market: The cToken address whose cash ran short.
    * @param {bigint} cash - The underlying amount the market currently holds.
    */
   constructor (market, cash) {
@@ -101,7 +101,7 @@ export class MarketPausedError extends CompoundProtocolError {
   /**
    * Creates a market-paused error.
    *
-   * @param {string} market - The cToken address.
+   * @param {string} market The cToken address.
    * @param {'mint' | 'borrow' | 'seize' | 'transfer'} action - The action that is paused.
    */
   constructor (market, action) {
@@ -116,6 +116,7 @@ export class BorrowCapReachedError extends CompoundProtocolError {}
 
 /**
  * A supply amount of zero, a negative amount, or an amount with more decimals than the token supports.
+ * @extends {ValueError}
  */
 export class InvalidAmountError extends ValueError {
   /**
@@ -129,7 +130,7 @@ export class InvalidAmountError extends ValueError {
 }
 
 /**
- * An erc-20 allowance that is lower than the amount the cToken must pull.
+ * Thrown when an erc-20 allowance is lower than the amount the cToken must pull.
  */
 export class InsufficientAllowanceError extends ValueError {
   /**
@@ -145,6 +146,7 @@ export class InsufficientAllowanceError extends ValueError {
 
 /**
  * A non-zero error code returned by a cToken in place of a revert.
+ * @extends TransactionError
  */
 export class CompoundFailureCodeError extends TransactionError {
   /**
@@ -157,7 +159,7 @@ export class CompoundFailureCodeError extends TransactionError {
     super(`The compound contract reported failure ${code} (${label}).`)
 
     /**
-     * The numeric error code from the Failure event.
+     * The code.
      *
      * @type {number}
      */
@@ -172,7 +174,7 @@ export class PriceUnavailableError extends CompoundProtocolError {
   /**
    * Creates a price-unavailable error.
    *
-   * @param {string} market - The cToken whose underlying has no price.
+   * @param {string} market: The cToken whose underlying has no price.
    */
   constructor (market) {
     super(`The oracle has no price for the underlying of ${market}.`)
@@ -185,7 +187,7 @@ export class PriceUnavailableError extends CompoundProtocolError {
 export class StalePriceError extends PriceUnavailableError {}
 
 /**
- * A repayment that is larger than the outstanding borrow balance.
+ * Raised when a repayment is larger than the outstanding borrow balance.
  */
 export class RepayExceedsBorrowError extends ValueError {}
 
@@ -196,6 +198,7 @@ export class ExitMarketBlockedError extends CompoundProtocolError {}
 
 /**
  * A reward claim whose accrued amount is below the claim threshold.
+ * @extends {CompoundProtocolError}
  */
 export class NoRewardsAccruedError extends CompoundProtocolError {
   /**

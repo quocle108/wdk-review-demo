@@ -21,7 +21,7 @@ import { InvalidMemoError } from '../errors.js'
 /**
  * A memo described by its type and raw value, before it is encoded for a transaction.
  *
- * @typedef {Object} MemoInput
+ * @typedef {object} MemoInput
  * @property {'text' | 'id' | 'hash' | 'return'} type - Which of the four memo types to use.
  * @property {string | bigint} value - The memo payload: UTF-8 text, a 64-bit id, or a 32-byte hex digest.
  */
@@ -35,6 +35,7 @@ export const TEXT_MEMO_MAX_BYTES = 28
 
 /**
  * The exact length, in bytes, of hash and return memos.
+ * Reference: [the RPC spec](https://ethereum.org/en/developers/docs/apis/json-rpc/)
  *
  * @type {number}
  */
@@ -51,6 +52,7 @@ const MAX_MEMO_ID = 18_446_744_073_709_551_615n
 /**
  * The text encoder shared by every text memo check.
  *
+ * @private
  * @type {TextEncoder}
  */
 const utf8 = new TextEncoder()
@@ -66,7 +68,7 @@ export class MemoEncoder {
    *
    * @abstract
    * @param {string | bigint} value - The raw memo payload.
-   * @returns {Memo} The memo ready to be attached to a transaction builder.
+   * @returns {Object} The memo ready to be attached to a transaction builder.
    * @throws {InvalidMemoError} If the value does not fit the memo type.
    */
   encode (value) {
@@ -82,7 +84,7 @@ export class TextMemoEncoder extends MemoEncoder {
    * Encodes the text after checking its byte length.
    *
    * @param {string} value - The text to attach.
-   * @returns {Memo} A text memo.
+   * @returns {Object} A text memo.
    * @throws {InvalidMemoError} If the text is longer than 28 bytes once encoded.
    */
   encode (value) {
@@ -103,8 +105,7 @@ export class IdMemoEncoder extends MemoEncoder {
    *
    * @param {string | bigint} value - The id, as a bigint or decimal string.
    * @returns {Memo} An id memo.
-   * @throws {InvalidMemoError} If the id is negative.
-   * @throws {InvalidMemoError} If the id does not fit in 64 bits.
+   * @throws {InvalidMemoError} If the id is negative, or the id does not fit in 64 bits.
    */
   encode (value) {
     const id = BigInt(value)
@@ -130,8 +131,7 @@ export class HashMemoEncoder extends MemoEncoder {
    *
    * @param {string} value - The digest as 64 hex characters.
    * @returns {Memo} A hash memo.
-   * @throws {InvalidMemoError} If the digest contains characters that are not hexadecimal.
-   * @throws {InvalidMemoError} If the digest is not exactly 32 bytes.
+   * @throws {InvalidMemoError} If the digest contains characters that are not hexadecimal, or the digest is not exactly 32 bytes.
    */
   encode (value) {
     if (!/^[0-9a-f]*$/i.test(value)) {
@@ -154,7 +154,7 @@ export class ReturnMemoEncoder extends HashMemoEncoder {
    * Encodes the refunded transaction hash.
    *
    * @param {string} value - The hex hash of the transaction being refunded.
-   * @returns {Memo} A return memo.
+   * @returns {Object} A return memo.
    * @throws {InvalidMemoError} If the hash is not exactly 32 bytes.
    */
   encode (value) {
@@ -182,8 +182,7 @@ const ENCODERS = {
  *
  * @param {MemoInput} [memo] - The memo to encode.
  * @returns {Memo} The memo to attach to the transaction builder.
- * @throws {InvalidMemoError} If the memo type is not one of the supported types.
- * @throws {InvalidMemoError} If the value does not fit the memo type.
+ * @throws {InvalidMemoError} If the memo type is not one of the supported types, or the value does not fit the memo type.
  */
 export function encodeMemo (memo) {
   if (!memo) {

@@ -32,7 +32,7 @@ import { fetchCoins } from './utils/coins.js'
 /**
  * The configuration shared by read-only and signing Sui accounts.
  *
- * @typedef {Object} SuiWalletConfig
+ * @typedef {Object} ResolvedSuiWalletConfig
  * @property {string} [network] - The short name of the network the account works on.
  * @property {MultiChainConfig} [routing] - Overrides for the full node used on each network.
  * @property {bigint} [gasBudget] - The gas budget, in MIST, applied when a transaction does not set its own.
@@ -51,7 +51,7 @@ import { fetchCoins } from './utils/coins.js'
  * A summary of an object owned by the account.
  *
  * @typedef {Object} OwnedObjectSummary
- * @property {OnChainObjectRef} ref - The identifier, version and digest of the object.
+ * @property {import('./utils/coins.js').OnChainObjectRef} ref - The identifier, version and digest of the object.
  * @property {string} type - The Move type of the object, such as a coin or an NFT struct.
  */
 
@@ -63,7 +63,7 @@ export default class WalletAccountReadOnlySui extends WalletAccountReadOnly {
    * Creates a read-only account for an address.
    *
    * @param {string} address - The 0x-prefixed, 32-byte Sui address to observe.
-   * @param {SuiWalletConfig} [config] - The network, routing and gas settings of the account.
+   * @param {SuiWalletConfig | undefined} config - The network, routing and gas settings of the account.
    */
   constructor (address, config = {}) {
     super(address)
@@ -76,12 +76,7 @@ export default class WalletAccountReadOnlySui extends WalletAccountReadOnly {
      */
     this._config = config
 
-    /**
-     * Routes requests to the full node of the configured network.
-     *
-     * @protected
-     * @type {MultiChainRouter}
-     */
+    /** @protected @type {MultiChainRouter} */
     this._router = new MultiChainRouter(config.routing)
   }
 
@@ -98,7 +93,7 @@ export default class WalletAccountReadOnlySui extends WalletAccountReadOnly {
   /**
    * Returns the account's balance of native SUI.
    *
-   * @returns {Promise<bigint>} The total SUI held across all coin objects, in MIST.
+   * @returns {Promise<bigint>}
    */
   async getBalance () {
     const { totalBalance } = await this._client.getBalance({ owner: await this.getAddress(), coinType: SUI_COIN_TYPE })
@@ -122,7 +117,7 @@ export default class WalletAccountReadOnlySui extends WalletAccountReadOnly {
    * Lists the individual coin objects of a type, which a transaction needs to spend them.
    *
    * @param {string} [coinType] - The Move type of the coins to list (default: '0x2::sui::SUI').
-   * @returns {Promise<OnChainCoin[]>} Every coin object of that type, with its reference and balance.
+   * @returns {Promise<import('./utils/coins.js').OnChainCoin[]>} Every coin object of that type, with its reference and balance.
    */
   async getCoins (coinType = '0x2::sui::SUI') {
     return await fetchCoins(this._client, await this.getAddress(), coinType)
@@ -154,7 +149,7 @@ export default class WalletAccountReadOnlySui extends WalletAccountReadOnly {
    *
    * @param {number} [limit] - The largest number of events to return (default: 20).
    * @param {boolean} [newestFirst] - Whether events are ordered from the most recent one (default: true).
-   * @returns {Promise<OnChainEvent[]>} The events, each with its Move type, digest and timestamp.
+   * @returns {Promise<Array<OnChainEvent>>} The events, each with its Move type, digest and timestamp.
    */
   async getRecentEvents (limit = 20, newestFirst = true) {
     const { data } = await this._client.queryEvents({
@@ -179,8 +174,6 @@ export default class WalletAccountReadOnlySui extends WalletAccountReadOnly {
   }
 
   /**
-   * Dry-runs a simple SUI transfer and returns the gas it would burn.
-   *
    * @protected
    * @param {string} recipient - The address that would receive the SUI.
    * @param {bigint} amount - The amount that would be sent, in MIST.

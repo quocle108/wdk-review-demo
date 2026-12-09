@@ -19,7 +19,7 @@ import { AssetNotFoundError } from '../errors.js'
 /** @typedef {import('../providers/blockfrost-client.js').default} BlockfrostClient */
 
 /**
- * The two halves of a native asset unit.
+ * The two halves of a native asset unit (see [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)).
  *
  * @typedef {Object} AssetUnit
  * @property {string} policyId - The 56-character hex hash of the minting policy.
@@ -37,8 +37,6 @@ import { AssetNotFoundError } from '../errors.js'
  */
 
 /**
- * The minting history of a policy.
- *
  * @typedef {Object} PolicyMintSummary
  * @property {string} policyId - The minting policy the summary describes.
  * @property {number} assetCount - How many distinct asset names the policy has minted.
@@ -56,7 +54,7 @@ import { AssetNotFoundError } from '../errors.js'
 /**
  * The display values used when an asset has no registry entry.
  *
- * @type {AssetDisplayFallback}
+ * @type {{ ticker: string, decimals: number }}
  */
 export const UNKNOWN_ASSET_DISPLAY = { ticker: '???', decimals: 0 }
 
@@ -74,7 +72,7 @@ export default class NativeAssetRegistry {
   /**
    * Creates a registry that resolves native-asset display information.
    *
-   * @param {BlockfrostClient} provider - The client used for `/assets` requests.
+   * @param {BlockfrostClient} provider - The provider.
    */
   constructor (provider) {
     /**
@@ -86,8 +84,6 @@ export default class NativeAssetRegistry {
     this._provider = provider
 
     /**
-     * The asset information already resolved, keyed by unit.
-     *
      * @protected
      * @type {Map<string, NativeAssetInfo>}
      */
@@ -101,12 +97,7 @@ export default class NativeAssetRegistry {
      */
     this._policies = new Map()
 
-    /**
-     * The display fallback for unregistered assets.
-     *
-     * @protected
-     * @type {AssetDisplayFallback}
-     */
+    /** @protected @type {AssetDisplayFallback} */
     this._fallback = UNKNOWN_ASSET_DISPLAY
 
     /**
@@ -121,9 +112,9 @@ export default class NativeAssetRegistry {
      * The policy most recently summarised.
      *
      * @protected
-     * @type {PolicyMintSummary | undefined}
+     * @type {PolicyMintSummary | null}
      */
-    this._lastPolicy = undefined
+    this._lastPolicy = null
   }
 
   /**
@@ -167,7 +158,7 @@ export default class NativeAssetRegistry {
    *
    * @param {string} policyId - The minting policy hash.
    * @param {number} [currentSlot] - The slot to compare the policy time lock with (default: 0).
-   * @returns {Promise<PolicyMintSummary>} The asset count and lock state of the policy.
+   * @returns {Promise<{ policyId: string, assetCount: number, locked: boolean }>} The asset count and lock state of the policy.
    */
   async getPolicy (policyId, currentSlot = 0) {
     if (!this._policies.has(policyId)) {

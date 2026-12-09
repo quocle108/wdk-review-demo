@@ -26,7 +26,7 @@ import { FALLBACK_FEE_RATES } from './constants.js'
 /**
  * The confirmation targets, in blocks, that back the manager's 'normal' and 'fast' fee tiers.
  *
- * @typedef {Object} FeeTierTargets
+ * @typedef {Object} InternalFeeTierTargets
  * @property {number} normal - The target for the standard tier.
  * @property {number} fast - The target for the priority tier.
  */
@@ -44,6 +44,7 @@ export const FEE_TIER_TARGETS = Object.freeze({ normal: 6, fast: 1 })
  *
  * @internal
  * @type {number}
+ * @private
  */
 const MWEB_ACCOUNT_BRANCH = 100
 
@@ -55,7 +56,7 @@ export default class WalletManagerLitecoin extends WalletManager {
    * Creates a manager.
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or seed bytes.
-   * @param {LitecoinWalletConfig} [config] - The network and electrum server shared by every account.
+   * @param {LitecoinWalletConfig | undefined} config - The network and electrum server shared by every account.
    */
   constructor (seed, config = {}) {
     super(seed, config)
@@ -67,7 +68,7 @@ export default class WalletManagerLitecoin extends WalletManager {
   /**
    * Returns the native segwit account at an address index.
    *
-   * @param {number} [index] - The address index on the first account's receive chain (default: 0).
+   * @param {number | undefined} index - The address index on the first account's receive chain (default: 0).
    * @returns {Promise<WalletAccountLitecoin>} The signing account, cached after the first call.
    */
   async getAccount (index = 0) {
@@ -89,7 +90,7 @@ export default class WalletManagerLitecoin extends WalletManager {
   /**
    * Returns the mweb account paired with an account index.
    *
-   * @param {number} [index] - The account index to pair with (default: 0).
+   * @param {number} [index=0] - The account index to pair with.
    * @returns {Promise<MwebAccount>} The confidential account that can receive on a stealth address.
    */
   async getMwebAccount (index = 0) {

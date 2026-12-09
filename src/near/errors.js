@@ -17,7 +17,7 @@
 /**
  * The error object a near node puts in a failed json-rpc response.
  *
- * @typedef {Object} NearRpcErrorBody
+ * @typedef {object} NearRpcErrorBody
  * @property {string} name - The broad category of the failure, e.g. `HANDLER_ERROR`.
  * @property {string} message - The human readable explanation sent by the node.
  * @property {number} code - The json-rpc error code.
@@ -33,6 +33,7 @@
 
 /**
  * The base class of every error thrown by the near wallet module.
+ * @extends Error
  */
 export class NearWalletError extends Error {
   /**
@@ -48,7 +49,7 @@ export class NearWalletError extends Error {
 }
 
 /**
- * A node response that carries a json-rpc error object instead of a result.
+ * Thrown when a node response carries a json-rpc error object instead of a result.
  */
 export class RpcRequestError extends NearWalletError {
   /**
@@ -63,7 +64,7 @@ export class RpcRequestError extends NearWalletError {
     /**
      * The error object returned by the node, kept for callers that need the exact code.
      *
-     * @type {NearRpcErrorBody}
+     * @type {{ name: string, message: string, code: number }}
      */
     this.body = body
   }
@@ -76,7 +77,7 @@ export class RpcTimeoutError extends NearWalletError {
   /**
    * Creates an rpc timeout error.
    *
-   * @param {string} method - The rpc method that timed out.
+   * @param {string} method: The rpc method that timed out.
    */
   constructor (method) {
     super(`The rpc method '${method}' timed out.`)
@@ -90,7 +91,7 @@ export class AccountNotFoundError extends NearWalletError {
   /**
    * Creates an account-not-found error.
    *
-   * @param {string} accountId - The account that could not be found.
+   * @param {string} accountId - The account's id.
    */
   constructor (accountId) {
     super(`The account '${accountId}' does not exist.`)
@@ -104,7 +105,7 @@ export class AccessKeyNotFoundError extends NearWalletError {
   /**
    * Creates an access-key-not-found error.
    *
-   * @param {string} accountId - The account that was searched.
+   * @param {string} accountId - The account's id.
    * @param {string} publicKey - The key that was not registered on it.
    */
   constructor (accountId, publicKey) {
@@ -119,7 +120,7 @@ export class InvalidAccessKeyError extends NearWalletError {
   /**
    * Creates an invalid-access-key error.
    *
-   * @param {string} publicKey - The key with the unreadable permission.
+   * @param {string} publicKey The key with the unreadable permission.
    */
   constructor (publicKey) {
     super(`The permission of key '${publicKey}' could not be parsed.`)
@@ -133,7 +134,7 @@ export class InsufficientBalanceError extends NearWalletError {
   /**
    * Creates an insufficient-balance error.
    *
-   * @param {bigint} available - The yoctonear the account can spend.
+   * @param {bigint} available - The available.
    * @param {bigint} required - The yoctonear the transaction needs.
    */
   constructor (available, required) {
@@ -149,7 +150,7 @@ export class InsufficientBalanceError extends NearWalletError {
 }
 
 /**
- * A gas fee that is larger than the configured maximum.
+ * Thrown when a gas fee is larger than the configured maximum.
  */
 export class FeeLimitExceededError extends NearWalletError {
   /**
@@ -164,7 +165,7 @@ export class FeeLimitExceededError extends NearWalletError {
 }
 
 /**
- * The use of a signing method on an account whose key pair was already disposed.
+ * The use of a signing method on an account whose key pair was already disposed. See [Safe docs](https://docs.safe.global/sdk/protocol-kit).
  */
 export class KeyPairDisposedError extends NearWalletError {
   /**
@@ -176,7 +177,7 @@ export class KeyPairDisposedError extends NearWalletError {
 }
 
 /**
- * An account that holds no storage deposit with the token contract.
+ * Raised when an account holds no storage deposit with the token contract.
  */
 export class StorageNotRegisteredError extends NearWalletError {
   /**
@@ -191,7 +192,7 @@ export class StorageNotRegisteredError extends NearWalletError {
 }
 
 /**
- * A contract which does not expose fungible token metadata.
+ * Thrown when a contract does not expose fungible token metadata.
  */
 export class UnknownTokenError extends NearWalletError {
   /**
@@ -205,7 +206,7 @@ export class UnknownTokenError extends NearWalletError {
 }
 
 /**
- * A staking pool that is outside the current validator set.
+ * Thrown if a staking pool is outside the current validator set.
  */
 export class ValidatorNotActiveError extends NearWalletError {
   /**
@@ -219,7 +220,7 @@ export class ValidatorNotActiveError extends NearWalletError {
 }
 
 /**
- * A string that breaks the near account id rules.
+ * Thrown when a string breaks the near account id rules.
  */
 export class InvalidAccountIdError extends NearWalletError {
   /**

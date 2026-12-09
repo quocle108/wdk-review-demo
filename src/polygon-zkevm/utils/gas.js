@@ -19,7 +19,7 @@
 /**
  * One of the speed options offered when a user picks a gas price.
  *
- * @typedef {Object} GasTier
+ * @typedef {Object} InternalGasTier
  * @property {string} label - The name shown to the user, such as normal or fast.
  * @property {bigint} gasPrice - The gas price of the tier, in wei.
  */
@@ -38,7 +38,7 @@
  *
  * @param {bigint} estimate - The node's gas estimate.
  * @param {number} [bufferPercent] - The percentage added to the estimate (default: 25).
- * @param {bigint} [minimum] - The lowest gas limit ever returned (default: 21000n).
+ * @param {bigint} [minimum=21000n] - The lowest gas limit ever returned.
  * @returns {bigint} The buffered gas limit.
  */
 export function bufferGasLimit (estimate, bufferPercent = 25, minimum = 21000n) {
@@ -67,7 +67,7 @@ export function toGasTiers (prices, fastMultiplier = 1.2) {
  *
  * @param {bigint} gasLimit - The gas limit of the transaction.
  * @param {bigint} gasPrice - The gas price, in wei.
- * @param {bigint} [l1DataFee] - An extra fixed charge for publishing calldata on l1 (default: 0n).
+ * @param {bigint | undefined} l1DataFee - An extra fixed charge for publishing calldata on l1 (default: 0n).
  * @returns {FeeEstimate} The gas limit, price and resulting fee.
  */
 export function estimateFee (gasLimit, gasPrice, l1DataFee = 0n) {
@@ -93,7 +93,7 @@ export function formatEth (wei, decimals = 5, unit = 'ETH') {
  * Caps a gas price at a ceiling chosen by the user.
  *
  * @param {bigint} gasPrice - The price suggested by the node.
- * @param {bigint | null} [ceiling] - The highest price accepted, or null to leave the price as is (default: null).
+ * @param {bigint | null} [ceiling=null] - The highest price accepted, or null to leave the price as is.
  * @returns {bigint} The price, never above the ceiling.
  */
 export function capGasPrice (gasPrice, ceiling = null) {
@@ -120,7 +120,7 @@ export function isValidReplacement (previous, next, minBumpPercent = 10) {
  * Converts a gas price in wei to gwei for display.
  *
  * @param {bigint} wei - The gas price in wei.
- * @param {boolean} [round] - Round to the nearest whole gwei instead of keeping three decimals (default: true).
+ * @param {boolean | undefined} round - Round to the nearest whole gwei instead of keeping three decimals (default: true).
  * @returns {number} The gas price in gwei.
  */
 export function toGwei (wei, round = true) {

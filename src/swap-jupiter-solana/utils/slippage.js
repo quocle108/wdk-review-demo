@@ -27,7 +27,7 @@ import { InvalidSlippageError } from '../errors.js'
 /**
  * The tolerance picked for a pair, together with the reason it was chosen.
  *
- * @typedef {Object} SlippageDecision
+ * @typedef {Object} TmpSlippageDecision
  * @property {number} bps - The tolerance in basis points.
  * @property {'configured' | 'volatile' | 'stable'} reason - Why this tolerance was chosen.
  */
@@ -43,7 +43,7 @@ import { InvalidSlippageError } from '../errors.js'
 /**
  * The bounds every slippage value is clamped to.
  *
- * @type {SlippageBounds}
+ * @type {Object}
  */
 export const SLIPPAGE_BOUNDS = { minBps: 1, maxBps: 3_000 }
 
@@ -73,7 +73,7 @@ export default class SlippageAdvisor {
    * Creates an advisor that adapts the slippage tolerance to recent price moves.
    *
    * @param {number} configuredBps - The tolerance chosen by the user, in basis points.
-   * @param {string[]} [stableMints] - Mints treated as stablecoins, which get the tightest tolerance.
+   * @param {string[] | undefined} stableMints - Mints treated as stablecoins, which get the tightest tolerance.
    */
   constructor (configuredBps, stableMints = []) {
     /**
@@ -85,7 +85,7 @@ export default class SlippageAdvisor {
     this._configuredBps = configuredBps
 
     /**
-     * The mints treated as stablecoins.
+     * The stable mints.
      *
      * @protected
      * @type {Set<string>}
@@ -104,7 +104,7 @@ export default class SlippageAdvisor {
      * The volatility of the last pair measured.
      *
      * @protected
-     * @type {PairVolatility | undefined}
+     * @type {{ stdDevBps: number, samples: number } | undefined}
      */
     this._volatility = undefined
 
@@ -120,7 +120,7 @@ export default class SlippageAdvisor {
      * The output amounts of recent quotes for the current pair, used to measure volatility.
      *
      * @protected
-     * @type {bigint[] | undefined}
+     * @type {Array<bigint> | undefined}
      */
     this._samples = undefined
 
@@ -136,7 +136,7 @@ export default class SlippageAdvisor {
   /**
    * Records the output of a quote so later advice can account for price swings.
    *
-   * @param {string} pair - The pair key, as `inputMint:outputMint`.
+   * @param {string} pair The pair key, as `inputMint:outputMint`.
    * @param {bigint} outAmount - The output amount of the quote.
    */
   record (pair, outAmount) {
@@ -178,7 +178,6 @@ export default class SlippageAdvisor {
     return this._lastDecision
   }
 
-  /** @private */
   _measure () {
     if (!this._volatility && this._samples?.length >= 3) {
       const values = this._samples.map(Number)

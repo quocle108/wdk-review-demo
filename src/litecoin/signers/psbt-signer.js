@@ -41,7 +41,7 @@ import { SignatureVerificationError } from '../errors.js'
 /**
  * A payment the signed transaction will create.
  *
- * @typedef {Object} SignableOutput
+ * @typedef {Object} TmpSignableOutput
  * @property {string} address - The address that receives the output.
  * @property {bigint} value - The output value, in litoshis.
  */
@@ -58,6 +58,7 @@ import { SignatureVerificationError } from '../errors.js'
  * The bitcoinjs bip32 version bytes for litecoin, which differ from the 'Ltub' bytes litecoin core exports.
  *
  * @type {Readonly<Record<string, number>>}
+ * @private
  */
 const LTC_BIP32_VERSIONS = Object.freeze({ private: LITECOIN_MAINNET.bip32.private, public: LITECOIN_MAINNET.bip32.public })
 
@@ -69,12 +70,7 @@ const LTC_BIP32_VERSIONS = Object.freeze({ private: LITECOIN_MAINNET.bip32.priva
  */
 const PSBT_VERSION = 0
 
-/**
- * The common contract of litecoin signers. A signer exposes its address and signs unsigned transactions; it
- * never talks to the network.
- *
- * @interface
- */
+/** @interface */
 export class LitecoinSigner {
   /**
    * Signs every input of a transaction.
@@ -89,7 +85,7 @@ export class LitecoinSigner {
   /**
    * Signs a message with the litecoin message prefix.
    *
-   * @param {string} message - The text to sign.
+   * @param {string} message — The text to sign.
    * @returns {Promise<string>} The base64-encoded compact signature.
    */
   async signMessage (message) {
@@ -108,7 +104,7 @@ export class Bip84Signer extends LitecoinSigner {
    *
    * @param {HDKey} node - The derived node; the signer takes ownership and wipes it on dispose.
    * @param {string} path - The derivation path of the node.
-   * @param {Network} [network] - The litecoin network parameters (default: mainnet).
+   * @param {Network | undefined} network - The litecoin network parameters (default: mainnet).
    */
   constructor (node, path, network = LITECOIN_MAINNET) {
     super()
@@ -117,6 +113,7 @@ export class Bip84Signer extends LitecoinSigner {
     this._node = node
 
     /** @private */
+
     this._path = path
 
     /**
@@ -133,7 +130,7 @@ export class Bip84Signer extends LitecoinSigner {
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or the raw seed bytes.
    * @param {string} path - The full bip-84 path, for instance "m/84'/2'/0'/0/0".
-   * @returns {Bip84Signer} A signer for the key at that path.
+   * @returns {Object} A signer for the key at that path.
    */
   static fromSeed (seed, path) {
     const bytes = typeof seed === 'string' ? mnemonicToSeedSync(seed) : seed
@@ -151,7 +148,7 @@ export class Bip84Signer extends LitecoinSigner {
   }
 
   /**
-   * The derivation path the key was derived at.
+   * The derivation path the key was derived at. See https://docs.safe.global/sdk/protocol-kit for details.
    *
    * @type {string}
    */
@@ -171,7 +168,7 @@ export class Bip84Signer extends LitecoinSigner {
   /**
    * Signs every input of a transaction and finalizes the psbt.
    *
-   * @param {UnsignedLitecoinTx} tx - The inputs and outputs to sign.
+   * @param {{ inputs: SignableInput[], outputs: SignableOutput[] }} tx - The inputs and outputs to sign.
    * @returns {Promise<string>} The fully signed transaction, hex encoded.
    * @throws {SignatureVerificationError} If any produced signature fails to verify.
    */
@@ -215,6 +212,7 @@ export class Bip84Signer extends LitecoinSigner {
 /**
  * Signs nested segwit (p2sh-p2wpkh) inputs, for accounts restored from older litecoin wallets that used
  * bip-49 'M…' addresses.
+ * @extends Bip84Signer
  */
 export class Bip49Signer extends Bip84Signer {
   /**
@@ -232,6 +230,7 @@ export class Bip49Signer extends Bip84Signer {
 /**
  * A signer that can't sign. It exists so that a watch-only account can share the code paths of a signing one
  * and fail with a clear message.
+ * @extends {LitecoinSigner}
  */
 export default class WatchOnlySigner extends LitecoinSigner {
   /**

@@ -37,7 +37,7 @@ import { InvalidLitecoinAddressError } from './errors.js'
  *
  * @typedef {Object} LitecoinWalletConfig
  * @property {ElectrumServerConfig | IElectrumClient} [electrum] - The electrum server to use, or an already-built client.
- * @property {'mainnet' | 'testnet'} [network] - The network the account lives on (default: 'mainnet').
+ * @property {'mainnet' | 'testnet'} [network='mainnet'] - The network the account lives on.
  * @property {number | bigint} [transferMaxFee] - The largest fee, in litoshis, the account accepts for a transfer.
  */
 
@@ -53,7 +53,7 @@ import { InvalidLitecoinAddressError } from './errors.js'
 /**
  * What a payment would cost once coin selection has run.
  *
- * @typedef {Object} LitecoinFeeQuote
+ * @typedef {Object} CachedLitecoinFeeQuote
  * @property {bigint} fee - The fee the transaction would pay, in litoshis.
  * @property {number} inputCount - How many unspent outputs coin selection picked.
  */
@@ -68,6 +68,7 @@ const DEFAULT_ELECTRUM_SERVER = Object.freeze({ host: 'electrum.ltc.xurious.com'
 /**
  * The confirmation target used for fee estimation when none is given.
  *
+ * @private
  * @type {number}
  */
 const DEFAULT_CONFIRMATION_TARGET = 3
@@ -85,6 +86,7 @@ const LTC_PER_KB_TO_LITOSHI_PER_VB = 100_000
  * no key and can't sign.
  *
  * @implements {IWalletAccountReadOnly}
+ * @extends {WalletAccountReadOnly}
  */
 export default class WalletAccountReadOnlyLitecoin extends WalletAccountReadOnly {
   /**
@@ -101,7 +103,7 @@ export default class WalletAccountReadOnlyLitecoin extends WalletAccountReadOnly
      * The bitcoinjs network parameters of the account.
      *
      * @protected
-     * @type {Network}
+     * @type {Object}
      */
     this._network = LITECOIN_MAINNET
 
@@ -122,6 +124,7 @@ export default class WalletAccountReadOnlyLitecoin extends WalletAccountReadOnly
       : new ElectrumTlsClient(config.electrum ?? DEFAULT_ELECTRUM_SERVER)
 
     /** @private */
+
     this._config = config
   }
 
@@ -140,7 +143,7 @@ export default class WalletAccountReadOnlyLitecoin extends WalletAccountReadOnly
    * Estimates the fee of a send without building it.
    *
    * @param {LitecoinTransaction} tx - The send to price.
-   * @returns {Promise<LitecoinFeeQuote>} The fee and the number of inputs coin selection would use.
+   * @returns {Promise<{ fee: bigint, inputCount: number }>} The fee and the number of inputs coin selection would use.
    */
   async quoteSendTransaction (tx) {
     const feeRate = await this._estimateFeeRate(tx.confirmationTarget ?? DEFAULT_CONFIRMATION_TARGET)
@@ -163,7 +166,7 @@ export default class WalletAccountReadOnlyLitecoin extends WalletAccountReadOnly
    * Returns the unspent outputs of this account's address.
    *
    * @protected
-   * @returns {Promise<ElectrumUnspent[]>} The outputs electrum reports for the address's script hash.
+   * @returns {Promise<Array<ElectrumUnspent>>} The outputs electrum reports for the address's script hash.
    */
   async _getUtxos () {
     const script = ltcAddress.toOutputScript(this._address, this._network)

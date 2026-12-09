@@ -31,7 +31,7 @@
  * @typedef {Object} FeeBreakdown
  * @property {ResourceBounds} l1Gas - The bounds placed on l1 gas.
  * @property {ResourceBounds} l2Gas - The bounds placed on l2 gas.
- * @property {ResourceBounds} l1DataGas - The bounds placed on blob data gas.
+ * @property {{ maxAmount: bigint, maxPricePerUnit: bigint }} l1DataGas - The bounds placed on blob data gas.
  * @property {bigint} total - The worst-case fee implied by all three bounds.
  */
 
@@ -48,7 +48,7 @@
  * Inflates an estimated amount by a percentage margin.
  *
  * @param {bigint} amount - The raw estimate returned by the node.
- * @param {number} [marginPercent] - The percentage added to cover price movement (default: 50).
+ * @param {number} [marginPercent=50] - The percentage added to cover price movement.
  * @returns {bigint} The estimate with the margin applied, rounded up.
  */
 export function withMargin (amount, marginPercent = 50) {
@@ -76,7 +76,7 @@ export function toResourceBounds (gasConsumed, gasPrice, l2GasCap = 0n) {
  *
  * @param {bigint} feeInStrk - The fee in fri.
  * @param {PaymasterTokenQuote} quote - The price of the gas token as reported by the paymaster.
- * @param {number} [slippageBps] - The tolerance, in basis points, added to protect against price drift (default: 100).
+ * @param {number} [slippageBps=100] - The tolerance, in basis points, added to protect against price drift.
  * @returns {UserOperationFeeQuote} The fee expressed in both units.
  */
 export function quoteInGasToken (feeInStrk, quote, slippageBps = 100) {
@@ -105,7 +105,7 @@ export function isWithinCeiling (quote, ceiling = null) {
  * Formats a fee in fri as a human readable STRK amount.
  *
  * @param {bigint} fri - The fee, in fri.
- * @param {number} [fractionDigits] - The number of decimals kept in the output (default: 6).
+ * @param {number | undefined} fractionDigits - The number of decimals kept in the output (default: 6).
  * @returns {string} The amount in STRK, such as "0.000412".
  */
 export function formatStrk (fri, fractionDigits = 6) {

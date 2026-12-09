@@ -28,7 +28,7 @@ import { AccountNotFoundError } from './errors.js'
  *
  * @typedef {Object} NearAccountView
  * @property {bigint} amount - The liquid balance of the account, in yoctonear.
- * @property {bigint} locked - The balance currently staked with a validator, in yoctonear.
+ * @property {bigint} locked: The balance currently staked with a validator, in yoctonear.
  * @property {number} storageUsage - The number of bytes the account occupies in the state trie.
  * @property {string} codeHash - The base58 hash of the deployed contract, or the all-ones hash when no contract exists.
  */
@@ -44,7 +44,7 @@ import { AccountNotFoundError } from './errors.js'
 /**
  * A summary of how much of the account balance can be moved right now.
  *
- * @typedef {Object} NearBalanceBreakdown
+ * @typedef {object} NearBalanceBreakdown
  * @property {bigint} total - The sum of the liquid and staked balances.
  * @property {bigint} reservedForStorage - The part of the liquid balance locked to pay for state.
  * @property {bigint} available - The liquid balance minus the storage reserve.
@@ -63,7 +63,7 @@ export default class WalletAccountReadOnlyNear extends WalletAccountReadOnly {
    * Creates a read-only handle on a near account.
    *
    * @param {string} accountId - The named or implicit near account id to inspect.
-   * @param {NearReadOnlyConfig} [config] - The rpc and network settings for the account.
+   * @param {NearReadOnlyConfig | undefined} config - The rpc and network settings for the account.
    */
   constructor (accountId, config = {}) {
     super(accountId, config)
@@ -80,9 +80,9 @@ export default class WalletAccountReadOnlyNear extends WalletAccountReadOnly {
      * The json-rpc client, built on first use from the provider setting.
      *
      * @protected
-     * @type {NearRpcClient | undefined}
+     * @type {NearRpcClient | null}
      */
-    this._client = undefined
+    this._client = null
 
     /**
      * The most recent account view; refreshed whenever a balance is requested.
@@ -96,9 +96,9 @@ export default class WalletAccountReadOnlyNear extends WalletAccountReadOnly {
      * The storage pricing of the network, fetched once because it only changes with a protocol upgrade.
      *
      * @protected
-     * @type {NearStorageParameters | undefined}
+     * @type {NearStorageParameters | null}
      */
-    this._storageParameters = undefined
+    this._storageParameters = null
 
     /**
      * The block height at which the account view was last read.
@@ -112,7 +112,7 @@ export default class WalletAccountReadOnlyNear extends WalletAccountReadOnly {
   /**
    * Returns the liquid balance of the account in yoctonear.
    *
-   * @returns {Promise<bigint>} The spendable amount held by the account, excluding staked funds.
+   * @returns {Promise<bigint>}
    */
   async getBalance () {
     const view = await this._fetchAccountView()
@@ -138,7 +138,7 @@ export default class WalletAccountReadOnlyNear extends WalletAccountReadOnly {
    * Returns the rpc client, creating it when it is first needed.
    *
    * @protected
-   * @returns {NearRpcClient} The client used for every query made by this account.
+   * @returns {Object} The client used for every query made by this account.
    */
   _getClient () {
     if (!this._client) {
@@ -178,7 +178,7 @@ export default class WalletAccountReadOnlyNear extends WalletAccountReadOnly {
    * Loads the storage price of the network once and keeps it for later calls.
    *
    * @protected
-   * @returns {Promise<NearStorageParameters>} The per-byte storage cost and the protocol version it applies to.
+   * @returns {Promise<{ storageAmountPerByte: bigint, protocolVersion: number }>} The per-byte storage cost and the protocol version it applies to.
    */
   async _getStorageParameters () {
     if (!this._storageParameters) {

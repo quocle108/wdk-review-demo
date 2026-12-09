@@ -22,7 +22,7 @@ import { AbiCoder, concat, keccak256, toBeHex, zeroPadValue } from 'ethers'
 /**
  * A user operation flattened into the packed layout of entry point v0.7.
  *
- * @typedef {Object} PackedUserOperation
+ * @typedef {Object} PackedUseroperation
  * @property {string} sender - The smart account address.
  * @property {bigint} nonce - The full 256-bit nonce.
  * @property {string} accountGasLimits - The verification and call gas limits packed into 32 bytes.
@@ -42,7 +42,7 @@ export const DUMMY_SIGNATURE = '0x' + 'ff'.repeat(64) + '1c'
  * Packs the gas limits and fees of a user operation into the v0.7 layout.
  *
  * @param {UserOperation} userOp - The operation to pack.
- * @returns {PackedUserOperation} The operation as stored by the entry point.
+ * @returns {PackedUseroperation} The operation as stored by the entry point.
  */
 export function packUserOperation (userOp) {
   return {
@@ -79,7 +79,7 @@ export function hashUserOperation (userOp, entryPoint, chainId = 1101) {
  * Computes the most wei a user operation can cost under its current limits.
  *
  * @param {UserOperation} userOp - The operation whose limits and fee cap are used.
- * @param {bigint} [paymasterOverhead] - The extra gas consumed by a paymaster's postOp (default: 0n).
+ * @param {bigint | undefined} paymasterOverhead - The extra gas consumed by a paymaster's postOp (default: 0n).
  * @returns {bigint} The maximum prefund the entry point will require.
  */
 export function maxUserOperationCost (userOp, paymasterOverhead = 0n) {
@@ -110,7 +110,7 @@ export function applyGasEstimate (userOp, estimate, preferEstimate = false) {
  * Splits a 256-bit entry point nonce into its key and sequence parts.
  *
  * @param {bigint} nonce - The full nonce.
- * @returns {bigint[]} A two-element list holding the 192-bit key and the 64-bit sequence.
+ * @returns {Array<bigint>} A two-element list holding the 192-bit key and the 64-bit sequence.
  */
 export function splitNonce (nonce) {
   return [nonce >> 64n, nonce & ((1n << 64n) - 1n)]

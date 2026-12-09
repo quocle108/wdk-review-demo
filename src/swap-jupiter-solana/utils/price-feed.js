@@ -30,7 +30,7 @@ import { PriceUnavailableError } from '../errors.js'
 /**
  * The usd values on both sides of a quote.
  *
- * @typedef {Object} QuoteValuation
+ * @typedef {object} QuoteValuation
  * @property {number} inputUsd - The usd value of the amount sold.
  * @property {number} outputUsd - The usd value of the amount bought.
  * @property {number} lossPct - The share of value lost to fees and price impact, in percent.
@@ -47,7 +47,7 @@ import { PriceUnavailableError } from '../errors.js'
 /**
  * The settings used when none are given.
  *
- * @type {PriceFeedSettings}
+ * @type {{ maxAgeMs: number, batchSize: number }}
  */
 export const DEFAULT_PRICE_SETTINGS = { maxAgeMs: 15_000, batchSize: 50 }
 
@@ -63,7 +63,7 @@ export default class PriceFeed {
      * The client that queries the jupiter price endpoint.
      *
      * @protected
-     * @type {JupiterApiClient}
+     * @type {Object}
      */
     this._api = api
 
@@ -76,8 +76,6 @@ export default class PriceFeed {
     this._settings = settings
 
     /**
-     * The prices fetched so far, keyed by mint.
-     *
      * @protected
      * @type {Map<string, MintPrice>}
      */
@@ -95,7 +93,7 @@ export default class PriceFeed {
      * The price of sol in usd, kept apart because every network fee is converted with it.
      *
      * @protected
-     * @type {MintPrice | undefined}
+     * @type {{ mint: string, usd: number, fetchedAt: number } | undefined}
      */
     this._solPrice = undefined
 
@@ -112,7 +110,7 @@ export default class PriceFeed {
    * Returns the usd price of a mint.
    *
    * @param {string} mint - The base58 mint address.
-   * @returns {Promise<MintPrice>} The price and the time it was fetched.
+   * @returns {Promise<{ mint: string, usd: number, fetchedAt: number }>} The price and the time it was fetched.
    * @throws {PriceUnavailableError} If jupiter has no price for the mint.
    */
   async get (mint) {
@@ -161,7 +159,7 @@ export default class PriceFeed {
    * @param {number} inputAmount - The amount sold, in whole tokens.
    * @param {string} outputMint - The mint bought.
    * @param {number} outputAmount - The amount bought, in whole tokens.
-   * @returns {Promise<QuoteValuation>} The usd values and the percentage of value lost.
+   * @returns {Promise<{ inputUsd: number, outputUsd: number, lossPct: number }>} The usd values and the percentage of value lost.
    */
   async value (inputMint, inputAmount, outputMint, outputAmount) {
     await this.prefetch([inputMint, outputMint])

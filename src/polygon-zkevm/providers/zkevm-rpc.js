@@ -28,7 +28,7 @@
 /**
  * The three batch numbers that mark how far the rollup has progressed towards l1 finality.
  *
- * @typedef {Object} OnChainBatchRange
+ * @typedef {Object} OnchainBatchRange
  * @property {number} latest - The newest batch known to the trusted sequencer.
  * @property {number} virtual - The newest batch sequenced on l1.
  * @property {number} verified - The newest batch proven on l1.
@@ -42,13 +42,14 @@ export class ZkevmRpc {
    * Creates a client for a zkevm node.
    *
    * @param {string} url - The json-rpc endpoint of the node.
-   * @param {number} [timeout] - How long a request may take before it is aborted, in milliseconds (default: 8000).
+   * @param {number} [timeout=8000] - How long a request may take before it is aborted, in milliseconds.
    */
   constructor (url, timeout = 8000) {
     /** @private */
     this._url = url
 
     /** @private */
+
     this._timeout = timeout
   }
 
@@ -70,7 +71,7 @@ export class ZkevmRpc {
   /**
    * Returns the batch that contains a given l2 block.
    *
-   * @param {number} blockNumber - The l2 block number.
+   * @param {number} blockNumber - The block number.
    * @returns {Promise<number>} The number of the containing batch.
    */
   async getBatchNumberByBlock (blockNumber) {
@@ -98,7 +99,7 @@ export class ZkevmRpc {
   /**
    * Tells whether a given l2 block is already part of a verified batch.
    *
-   * @param {number} blockNumber - The l2 block to test.
+   * @param {number} blockNumber The l2 block to test.
    * @returns {Promise<boolean>} True if a zk proof covering the block was accepted on l1.
    */
   async isBlockVerified (blockNumber) {
@@ -121,7 +122,7 @@ export class ZkevmRpc {
    *
    * @protected
    * @param {Record<string, string | null>} batch - The raw batch object returned by the node.
-   * @returns {OnChainFinality} The stage the batch has reached.
+   * @returns {OnchainFinality} The stage the batch has reached.
    */
   _finalityOf (batch) {
     if (batch.verifyBatchTxHash) {

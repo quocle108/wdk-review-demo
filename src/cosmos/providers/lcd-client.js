@@ -25,7 +25,7 @@ import { DEFAULT_PAGE_LIMIT } from '../constants.js'
  *
  * @typedef {Object} RestClientConfig
  * @property {string} baseUrl - The url every request path is resolved against.
- * @property {number} [timeoutMs] - How long a single request may take before it's aborted (default: 8000).
+ * @property {number} [timeoutMs=8000] - How long a single request may take before it's aborted.
  * @property {Record<string, string>} [headers] - Extra http headers sent with every request, e.g. an api key.
  */
 
@@ -40,7 +40,7 @@ import { DEFAULT_PAGE_LIMIT } from '../constants.js'
 /**
  * The auth-module counters an account must sign over to produce a valid transaction.
  *
- * @typedef {Object} LcdAccountInfo
+ * @typedef {object} LcdAccountInfo
  * @property {string} accountNumber - The account number assigned by the auth module.
  * @property {string} sequence - The next sequence the account must sign with.
  */
@@ -55,6 +55,7 @@ const DEFAULT_TIMEOUT_MS = 8_000
 /**
  * The http status codes after which a request is worth repeating against the same node.
  *
+ * @private
  * @type {ReadonlySet<number>}
  */
 const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504])
@@ -79,6 +80,7 @@ export const LCD_ROUTES = Object.freeze({
  * The minimal http transport shared by every rest-based client of the package. Subclasses add routes; this
  * class only handles timeouts, headers and error mapping.
  */
+
 export class RestClient {
   /**
    * Creates a new rest client.
@@ -90,7 +92,6 @@ export class RestClient {
      * The client configuration, with defaults applied.
      *
      * @protected
-     * @type {RestClientConfig}
      */
     this._config = { timeoutMs: DEFAULT_TIMEOUT_MS, ...config }
   }
@@ -126,6 +127,7 @@ export class RestClient {
 
 /**
  * A client for the cosmos-sdk lcd (grpc-gateway) api. Every wallet account shares one instance per node.
+ * @extends {RestClient}
  */
 export default class LcdClient extends RestClient {
   /**
@@ -145,7 +147,7 @@ export default class LcdClient extends RestClient {
    *
    * @param {string} address - The bech32 address to query.
    * @param {string} denom - The denomination to read.
-   * @returns {Promise<LcdBalance>} The coin, with an amount of '0' when the address holds none.
+   * @returns {Promise<{ denom: string, amount: string }>} The coin, with an amount of '0' when the address holds none.
    */
   async getBalance (address, denom) {
     const body = await this._get(`${LCD_ROUTES.balances}/${address}/by_denom?denom=${encodeURIComponent(denom)}`)
@@ -169,7 +171,7 @@ export default class LcdClient extends RestClient {
    * Lists the delegations of a delegator.
    *
    * @param {string} delegator - The bech32 address of the delegator.
-   * @returns {Promise<DelegationEntry[]>} The open delegations with their share of each validator.
+   * @returns {Promise<import('../staking/delegation-manager.js').DelegationEntry[]>} The open delegations with their share of each validator.
    */
   async getDelegations (delegator) {
     const body = await this._get(`${LCD_ROUTES.delegations}/${delegator}`)
@@ -192,7 +194,7 @@ export default class LcdClient extends RestClient {
   /**
    * Simulates a bank send and returns the gas it used.
    *
-   * @param {string} from - The sender's bech32 address.
+   * @param {string} from The sender's bech32 address.
    * @param {string} to - The recipient's bech32 address.
    * @param {number | bigint} amount - The amount to simulate, in base units.
    * @returns {Promise<number>} The gas the node reports the send would consume.
@@ -212,7 +214,7 @@ export class ArchiveLcdClient extends LcdClient {
   /**
    * Creates an archive client pinned to a block height.
    *
-   * @param {RestClientConfig} config - Where the archive node lives.
+   * @param {Object} config - Where the archive node lives.
    * @param {number} height - The block height every query is evaluated at.
    */
   constructor (config, height) {
@@ -222,11 +224,7 @@ export class ArchiveLcdClient extends LcdClient {
     this._height = height
   }
 
-  /**
-   * The block height this client reads state at.
-   *
-   * @type {number}
-   */
+  /** @type {number} */
   get height () {
     return this._height
   }

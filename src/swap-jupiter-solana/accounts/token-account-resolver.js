@@ -19,8 +19,6 @@ import { PublicKey } from '@solana/web3.js'
 /** @typedef {import('@solana/web3.js').Connection} Connection */
 
 /**
- * The spl token program that owns a mint.
- *
  * @typedef {'token' | 'token-2022'} TokenProgramKind
  */
 
@@ -37,7 +35,7 @@ import { PublicKey } from '@solana/web3.js'
 /**
  * The rent the wallet must pay to open the token accounts a swap needs.
  *
- * @typedef {Object} AccountOpeningCost
+ * @typedef {object} AccountOpeningCost
  * @property {number} accountsToCreate - How many associated token accounts are missing.
  * @property {bigint} rentLamports - The rent-exempt deposit for all of them together.
  */
@@ -54,7 +52,7 @@ import { PublicKey } from '@solana/web3.js'
 /**
  * The program ids used to derive associated token accounts.
  *
- * @type {TokenProgramIds}
+ * @type {{ token: string, token2022: string, associatedToken: string }}
  */
 export const TOKEN_PROGRAM_IDS = {
   token: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
@@ -73,7 +71,7 @@ export default class TokenAccountResolver {
   /**
    * Creates a resolver for the token accounts of one owner.
    *
-   * @param {Connection} connection - The solana rpc connection.
+   * @param {import('@solana/web3.js').Connection} connection - The solana rpc connection.
    * @param {string} owner - The base58 public key of the wallet.
    */
   constructor (connection, owner) {
@@ -89,7 +87,6 @@ export default class TokenAccountResolver {
      * The wallet public key.
      *
      * @protected
-     * @type {string}
      */
     this._owner = owner
 
@@ -101,12 +98,7 @@ export default class TokenAccountResolver {
      */
     this._accounts = new Map()
 
-    /**
-     * The token program of each mint, read from the mint account owner.
-     *
-     * @protected
-     * @type {Map<string, TokenProgramKind>}
-     */
+    /** @protected @type {Map<string, TokenProgramKind>} */
     this._programs = new Map()
 
     /**
@@ -121,9 +113,9 @@ export default class TokenAccountResolver {
      * The opening cost computed by the last call to `openingCost`.
      *
      * @protected
-     * @type {AccountOpeningCost | undefined}
+     * @type {AccountOpeningCost | null}
      */
-    this._lastCost = undefined
+    this._lastCost = null
   }
 
   /**
@@ -152,7 +144,7 @@ export default class TokenAccountResolver {
    * Works out the rent the wallet must deposit before swapping between two mints.
    *
    * @param {string[]} mints - The mints the swap reads from or writes to.
-   * @returns {Promise<AccountOpeningCost>} The number of missing accounts and their total rent.
+   * @returns {Promise<{ accountsToCreate: number, rentLamports: bigint }>} The number of missing accounts and their total rent.
    */
   async openingCost (mints) {
     this._rentPerAccount ??= BigInt(await this._connection.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SIZE))
@@ -178,7 +170,6 @@ export default class TokenAccountResolver {
     }
   }
 
-  /** @private */
   async _programOf (mint) {
     if (!this._programs.has(mint)) {
       const info = await this._connection.getAccountInfo(new PublicKey(mint))

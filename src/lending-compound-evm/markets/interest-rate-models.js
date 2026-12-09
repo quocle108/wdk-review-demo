@@ -31,7 +31,7 @@ import { BLOCKS_PER_YEAR, EXP_SCALE } from '../constants.js'
 /**
  * Annualised rates of a market derived from its per-block rates and current utilization.
  *
- * @typedef {Object} MarketRates
+ * @typedef {object} MarketRates
  * @property {number} borrowApy - The yearly borrow rate, compounded per block, as a fraction (0.05 is 5%).
  * @property {number} supplyApy - The yearly supply rate, compounded per block, as a fraction.
  * @property {number} utilization - The share of the market's assets currently lent out, between 0 and 1.
@@ -52,7 +52,7 @@ export const USDT_RATE_PARAMS = Object.freeze({
 /**
  * The parameters of the volatile-asset model used by the eth and wbtc markets.
  *
- * @type {JumpRateParams}
+ * @type {{ baseRatePerBlock: bigint, multiplierPerBlock: bigint, jumpMultiplierPerBlock: bigint, kink: bigint }}
  */
 export const VOLATILE_RATE_PARAMS = Object.freeze({
   baseRatePerBlock: 9_512_937_595n,
@@ -73,6 +73,7 @@ const DEFAULT_RESERVE_FACTOR = 100_000_000_000_000_000n
  * A model that maps a market's utilization to per-block borrow and supply rates. Subclasses implement the
  * borrow curve; the supply rate is derived from it the same way for every model.
  */
+
 export class InterestRateModel {
   /**
    * Computes how much of the market is lent out.
@@ -89,7 +90,7 @@ export class InterestRateModel {
   /**
    * Returns the borrow rate per block for a utilization.
    *
-   * @param {bigint} utilization - The utilization, scaled by 1e18.
+   * @param {bigint} utilization The utilization, scaled by 1e18.
    * @returns {bigint} The borrow rate per block, scaled by 1e18.
    */
   borrowRatePerBlock (utilization) {
@@ -112,7 +113,7 @@ export class InterestRateModel {
   /**
    * Computes yearly rates for a market snapshot.
    *
-   * @param {MarketSnapshot} snapshot - The market's cash, borrows and reserves.
+   * @param {import('./market-registry.js').MarketSnapshot} snapshot - The market's cash, borrows and reserves.
    * @returns {MarketRates} The compounded borrow and supply rates and the utilization.
    */
   rates (snapshot) {
@@ -134,7 +135,7 @@ export class WhitePaperInterestRateModel extends InterestRateModel {
   /**
    * Creates a linear model.
    *
-   * @param {bigint} baseRatePerBlock - The rate at zero utilization, scaled by 1e18.
+   * @param {bigint} baseRatePerBlock The rate at zero utilization, scaled by 1e18.
    * @param {bigint} multiplierPerBlock - The slope of the line, scaled by 1e18.
    */
   constructor (baseRatePerBlock, multiplierPerBlock) {
@@ -144,6 +145,7 @@ export class WhitePaperInterestRateModel extends InterestRateModel {
     this._base = baseRatePerBlock
 
     /** @private */
+
     this._multiplier = multiplierPerBlock
   }
 
@@ -161,6 +163,7 @@ export class WhitePaperInterestRateModel extends InterestRateModel {
 /**
  * The jump-rate model: linear up to the kink, then a much steeper slope that pushes borrowers to repay before
  * the market runs out of cash.
+ * @extends {InterestRateModel}
  */
 export class JumpRateModel extends InterestRateModel {
   /**
@@ -175,7 +178,7 @@ export class JumpRateModel extends InterestRateModel {
      * The curve parameters this model evaluates.
      *
      * @protected
-     * @type {JumpRateParams}
+     * @type {{ baseRatePerBlock: bigint, multiplierPerBlock: bigint, jumpMultiplierPerBlock: bigint, kink: bigint }}
      */
     this._params = params
   }
@@ -200,7 +203,7 @@ export class JumpRateModel extends InterestRateModel {
 
 /**
  * The second version of the jump-rate model, which governance can update in place. It behaves like the first
- * version, but the module re-reads its parameters every time because they may change between blocks.
+ * version, but the module re-reads its parameters every time because they may change between blocks. See https://eips.ethereum.org/EIPS/eip-1559 for details.
  */
 export default class JumpRateModelV2 extends JumpRateModel {
   /**
@@ -216,6 +219,7 @@ export default class JumpRateModelV2 extends JumpRateModel {
 /**
  * A model that returns the same rate at every utilization. Used for tests and for markets that governance
  * froze at a fixed rate.
+ * @extends {InterestRateModel}
  */
 export class FixedRateModel extends InterestRateModel {
   /**
@@ -227,6 +231,7 @@ export class FixedRateModel extends InterestRateModel {
     super()
 
     /** @private */
+
     this._rate = ratePerBlock
   }
 

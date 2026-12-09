@@ -17,7 +17,7 @@
 /**
  * The http details of a failed jupiter api call.
  *
- * @typedef {Object} JupiterApiFailure
+ * @typedef {Object} InternalJupiterApiFailure
  * @property {string} path - The endpoint that was called.
  * @property {number} status - The http status code returned.
  * @property {string} body - The raw response body, which usually holds jupiter's error code.
@@ -30,7 +30,7 @@ export class JupiterSwapError extends Error {
   /**
    * Creates a jupiter swap error.
    *
-   * @param {string} message - The explanation shown to the caller.
+   * @param {string} message - The message.
    */
   constructor (message) {
     super(message)
@@ -46,7 +46,7 @@ export class JupiterApiError extends JupiterSwapError {
   /**
    * Creates a jupiter api error.
    *
-   * @param {string} path - The endpoint that failed.
+   * @param {string} path The endpoint that failed.
    * @param {number} status - The http status code.
    * @param {string} body - The raw response body.
    */
@@ -63,7 +63,7 @@ export class JupiterApiError extends JupiterSwapError {
 }
 
 /**
- * A pair of mints that jupiter cannot connect through any market.
+ * Raised when a pair of mints jupiter cannot connect through any market.
  */
 export class NoRouteFoundError extends JupiterSwapError {
   /**
@@ -78,7 +78,7 @@ export class NoRouteFoundError extends JupiterSwapError {
 }
 
 /**
- * A swap route that moves the price more than the configured limit allows.
+ * Raised when a swap route moves the price more than the configured limit allows.
  */
 export class PriceImpactTooHighError extends JupiterSwapError {
   /**
@@ -93,7 +93,7 @@ export class PriceImpactTooHighError extends JupiterSwapError {
 }
 
 /**
- * A network fee which is above the ceiling set for swaps.
+ * Raised when a network fee is above the ceiling set for swaps.
  */
 export class SwapFeeLimitExceededError extends JupiterSwapError {
   /**
@@ -108,7 +108,7 @@ export class SwapFeeLimitExceededError extends JupiterSwapError {
 }
 
 /**
- * An account that holds no keypair and so cannot sign a swap.
+ * Thrown when an account holds no keypair and so cannot sign a swap.
  */
 export class ReadOnlyAccountError extends JupiterSwapError {
   /**
@@ -120,7 +120,7 @@ export class ReadOnlyAccountError extends JupiterSwapError {
 }
 
 /**
- * A mint that is neither trusted locally nor listed by jupiter.
+ * Thrown when a mint is neither trusted locally nor listed by jupiter.
  */
 export class TokenNotTradableError extends JupiterSwapError {
   /**
@@ -134,7 +134,7 @@ export class TokenNotTradableError extends JupiterSwapError {
 }
 
 /**
- * A slippage tolerance that falls outside the accepted range.
+ * Thrown when a slippage tolerance falls outside the accepted range.
  */
 export class InvalidSlippageError extends JupiterSwapError {
   /**
@@ -148,7 +148,7 @@ export class InvalidSlippageError extends JupiterSwapError {
 }
 
 /**
- * A mint for which jupiter publishes no usd price.
+ * Raised when a mint for jupiter publishes no usd price.
  */
 export class PriceUnavailableError extends JupiterSwapError {
   /**

@@ -31,6 +31,7 @@ import { UnsupportedRouteError } from '../errors.js'
 
 /**
  * A directory of bundlers that can sponsor redeems on the destination side of a transfer.
+ * Docs: https://developers.tron.network/docs/resource-model
  */
 export class BundlerDirectory {
   /**
@@ -40,8 +41,6 @@ export class BundlerDirectory {
    */
   constructor (entries = []) {
     /**
-     * The registered bundlers, keyed by wormhole chain id.
-     *
      * @protected
      * @type {Map<WormholeChainId, BundlerUrlEntry>}
      */
@@ -70,7 +69,7 @@ export class BundlerDirectory {
    *
    * @param {WormholeChainId} chain - The destination chain.
    * @param {number} [rank] - Which endpoint to return, 0 being the most preferred (default: 0).
-   * @returns {BundlerUrl} The bundler endpoint at that rank.
+   * @returns {BundlerUrl} The bundler url.
    * @throws {UnsupportedRouteError} If no bundler is registered for the chain.
    */
   bundlerFor (chain, rank = 0) {
@@ -102,7 +101,7 @@ export class BundlerDirectory {
    * Lists every endpoint in the directory.
    *
    * @param {string | null} [entryPoint] - Only return endpoints bound to this entry point, or all when null (default: null).
-   * @returns {BundlerUrl[]} The bundler endpoints across every chain.
+   * @returns {Array<BundlerUrl>} The bundler endpoints across every chain.
    */
   allUrls (entryPoint = null) {
     return [...this._entries.values()]

@@ -45,7 +45,7 @@ import { InsufficientFeeBalanceError, SignerDisposedError } from './errors.js'
  *
  * @typedef {Object} SignedTypedDataEnvelope
  * @property {TypedData} payload - The typed document that was signed.
- * @property {string[]} signature - The r and s felts of the stark signature.
+ * @property {Array<string>} signature - The r and s felts of the stark signature.
  * @property {string} signer - The account address that produced the signature.
  */
 
@@ -60,7 +60,7 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
    *
    * @param {StarknetKeyPair} keyPair - The keys that control the account contract.
    * @param {string} address - The counterfactual or deployed address of the account.
-   * @param {StarknetWalletConfig} [config] - Settings for the rpc provider and the paymaster.
+   * @param {StarknetWalletConfig | undefined} config - Settings for the rpc provider and the paymaster.
    */
   constructor (keyPair, address, config = {}) {
     super(address, config)
@@ -69,6 +69,7 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
     this._keyPair = keyPair
 
     /** @private */
+
     this._account = new Account(this._rpc, address, keyPair.privateKey)
 
     /**
@@ -81,8 +82,6 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
   }
 
   /**
-   * The stark public key that the account contract checks signatures against.
-   *
    * @type {string}
    */
   get publicKey () {
@@ -111,7 +110,7 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
    * Signs a SNIP-12 document and packs the result for off-chain relaying.
    *
    * @param {TypedData} typedData - The structured payload, including its domain and types.
-   * @returns {Promise<SignedTypedDataEnvelope>} The payload, the signature felts and the signer address bundled together.
+   * @returns {Promise<{ payload: TypedData, signature: string[], signer: string }>} The payload, the signature felts and the signer address bundled together.
    * @throws {SignerDisposedError} If the key pair was already wiped from memory.
    */
   async signTypedData (typedData) {
@@ -154,7 +153,7 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
    * Transfers erc-20 tokens to another starknet address.
    *
    * @param {TransferOptions} options - The token, recipient and amount of the transfer.
-   * @param {boolean} [waitForAcceptance] - Whether to block until the sequencer accepts the transaction (default: true).
+   * @param {boolean} [waitForAcceptance=true] - Whether to block until the sequencer accepts the transaction.
    * @returns {Promise<TransactionResult>} The hash and fee of the submitted transfer.
    */
   async transfer (options, waitForAcceptance = true) {
@@ -192,7 +191,6 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
    *
    * @protected
    * @param {SponsoredUserOperation} operation - The operation prepared by the paymaster, still unsigned.
-   * @returns {Promise<SponsoredUserOperation>} A copy of the operation with the account's signature attached.
    */
   async signUserOperation (operation) {
     const signature = await this._account.signMessage(operation.typedData)
@@ -212,7 +210,7 @@ export default class WalletAccountStarknet extends WalletAccountReadOnlyStarknet
   }
 
   /**
-   * Overwrites the private key in memory so the account can no longer sign.
+   * Overwrites the private key in memory so the account can no longer sign. See [Solana docs](https://solana.com/docs/core/fees).
    */
   dispose () {
     this._keyPair.privateKey.fill(0)

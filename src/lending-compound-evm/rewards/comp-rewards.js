@@ -27,7 +27,7 @@ import { NoRewardsAccruedError } from '../errors.js'
 /**
  * Where an account's reward tokens currently sit, split between unclaimed and claimed.
  *
- * @typedef {Object} RewardBalance
+ * @typedef {Object} CachedRewardBalance
  * @property {bigint} accrued - Rewards earned but not yet claimed, in the reward token's smallest unit.
  * @property {bigint} wallet - Rewards already sitting in the account's wallet.
  */
@@ -41,8 +41,6 @@ import { NoRewardsAccruedError } from '../errors.js'
  */
 
 /**
- * The smallest accrued amount worth claiming. Below this the gas of the claim outweighs the reward.
- *
  * @type {bigint}
  */
 export const MIN_CLAIMABLE_REWARD = 10n ** 15n
@@ -55,11 +53,7 @@ export const MIN_CLAIMABLE_REWARD = 10n ** 15n
  */
 const MAX_MARKETS_PER_CLAIM = 20
 
-/**
- * The comp token's number of decimals.
- *
- * @type {number}
- */
+/** @type {number} */
 export const COMP_DECIMALS = 18
 
 /**
@@ -71,7 +65,7 @@ export class RewardsReader extends Contract {
    *
    * @param {string} comptroller - The comptroller's address.
    * @param {string} rewardToken - The address of the reward token.
-   * @param {Provider} provider - The provider used for reads.
+   * @param {import('ethers').Provider} provider - The provider used for reads.
    */
   constructor (comptroller, rewardToken, provider) {
     super(comptroller, COMPTROLLER_REWARDS_ABI, provider)
@@ -89,7 +83,7 @@ export class RewardsReader extends Contract {
    * Returns the rewards an account has earned and already holds.
    *
    * @param {string} account - The account address.
-   * @returns {Promise<RewardBalance>} The unclaimed and the claimed reward amounts.
+   * @returns {Promise<{ accrued: bigint, wallet: bigint }>} The unclaimed and the claimed reward amounts.
    */
   async getRewardBalance (account) {
     const [accrued, wallet] = await Promise.all([this.compAccrued(account), this._rewardToken.balanceOf(account)])
@@ -112,6 +106,7 @@ export class RewardsReader extends Contract {
 
 /**
  * Claims rewards on behalf of a signing account.
+ * @extends RewardsReader
  */
 export class RewardsClaimer extends RewardsReader {
   /**
@@ -125,6 +120,7 @@ export class RewardsClaimer extends RewardsReader {
     super(comptroller, rewardToken, account._provider)
 
     /** @private */
+
     this._account = account
   }
 
@@ -157,7 +153,7 @@ export class RewardsClaimer extends RewardsReader {
 
 /**
  * A claimer that skips the threshold check. Meant for scripted sweeps where the caller has already decided
- * the claim is worth the gas.
+ * the claim is worth the gas. See https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki for details.
  */
 export default class UnconditionalRewardsClaimer extends RewardsClaimer {
   /**

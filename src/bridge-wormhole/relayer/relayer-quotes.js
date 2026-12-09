@@ -24,7 +24,7 @@ import { verifyTypedData } from 'ethers'
  * The EIP-712 document a relayer signs to commit to a delivery price.
  *
  * @typedef {Object} TypedDataQuote
- * @property {TypedDataDomain} domain - The relayer's signing domain.
+ * @property {import('ethers').TypedDataDomain} domain - The relayer's signing domain.
  * @property {Record<string, TypedDataField[]>} types - The DeliveryQuote struct definition.
  * @property {RelayerQuoteMessage} message - The quoted values.
  */
@@ -43,7 +43,7 @@ import { verifyTypedData } from 'ethers'
 /**
  * The result of checking a quote against the relayer that supposedly issued it.
  *
- * @typedef {Object} TypedDataQuoteCheck
+ * @typedef {object} TypedDataQuoteCheck
  * @property {boolean} valid - True if the signature matches the expected relayer and the quote has not expired.
  * @property {string} recoveredSigner - The address recovered from the signature.
  */
@@ -70,7 +70,7 @@ const QUOTE_TYPES = {
  * @param {string} relayerContract - The relayer contract used as verifying contract.
  * @param {number} [evmChainId] - The chain id of the source chain, written into the domain (default: 1).
  * @param {string} [domainVersion] - The version of the relayer's quoting schema (default: '2').
- * @returns {TypedDataQuote} The quote as an EIP-712 document.
+ * @returns {{ domain: TypedDataDomain, types: Record<string, TypedDataField[]>, message: RelayerQuoteMessage }} The quote as an EIP-712 document.
  */
 export function buildQuoteTypedData (message, relayerContract, evmChainId = 1, domainVersion = '2') {
   return {
@@ -99,7 +99,7 @@ export function checkQuote (quote, signature, expectedSigner, graceSeconds = 0) 
 /**
  * Picks the cheapest of several quotes for the same route.
  *
- * @param {TypedDataQuote[]} quotes - Quotes collected from different relayers.
+ * @param {Array<TypedDataQuote>} quotes - Quotes collected from different relayers.
  * @param {bigint} [minGasDropoff] - The least native gas the recipient must receive for a quote to qualify (default: 0n).
  * @returns {TypedDataQuote | undefined} The qualifying quote with the lowest fee.
  */
@@ -121,8 +121,6 @@ export function quoteMatchesRoute (quote, route) {
 }
 
 /**
- * Computes the amount the recipient receives after the relayer fee.
- *
  * @param {bigint} amount - The amount sent into the bridge.
  * @param {TypedDataQuote} quote - The accepted quote.
  * @param {bigint} [dust] - The truncation lost to the 8-decimal wire format (default: 0n).

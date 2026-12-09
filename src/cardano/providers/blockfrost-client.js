@@ -22,7 +22,7 @@ import { ProviderRateLimitError, ProviderRequestError } from '../errors.js'
  * @typedef {Object} BlockfrostConfig
  * @property {string} projectId - The blockfrost project id sent in the `project_id` header.
  * @property {string} [baseUrl] - The api root; derived from the project id prefix when omitted.
- * @property {number} [pageSize] - The number of items requested per page in paginated calls (default: 100).
+ * @property {number} [pageSize=100] - The number of items requested per page in paginated calls.
  */
 
 /**
@@ -36,7 +36,7 @@ import { ProviderRateLimitError, ProviderRequestError } from '../errors.js'
 /**
  * The daily usage of the blockfrost project.
  *
- * @typedef {Object} ProjectUsage
+ * @typedef {object} ProjectUsage
  * @property {number} callsToday - The number of calls made today, as reported by `/metrics`.
  * @property {number} dailyLimit - The number of calls the plan allows per day.
  */
@@ -53,6 +53,7 @@ import { ProviderRateLimitError, ProviderRequestError } from '../errors.js'
 /**
  * The api roots used when no base url is configured.
  *
+ * @private
  * @type {NetworkRoots}
  */
 const NETWORK_ROOTS = {
@@ -72,7 +73,7 @@ export default class BlockfrostClient {
      * The project id and paging settings.
      *
      * @protected
-     * @type {BlockfrostConfig}
+     * @type {{ projectId: string, baseUrl?: string, pageSize?: number }}
      */
     this._config = config
 
@@ -88,9 +89,9 @@ export default class BlockfrostClient {
      * The rate limit state reported by the last response.
      *
      * @protected
-     * @type {RateLimitWindow | undefined}
+     * @type {RateLimitWindow | null}
      */
-    this._rateLimit = undefined
+    this._rateLimit = null
 
     /**
      * The project usage, fetched on demand from the metrics endpoint.
@@ -101,8 +102,6 @@ export default class BlockfrostClient {
     this._usage = undefined
 
     /**
-     * The responses of immutable endpoints (blocks by hash, transactions), keyed by path.
-     *
      * @protected
      * @type {Map<string, unknown>}
      */
@@ -154,7 +153,7 @@ export default class BlockfrostClient {
    * Follows every page of a paginated endpoint.
    *
    * @param {string} path - The endpoint path, without a page query.
-   * @returns {Promise<any[]>} The items of every page, concatenated.
+   * @returns {Promise<Array<any>>} The items of every page, concatenated.
    */
   async getAll (path) {
     const size = this._config.pageSize ?? 100
@@ -195,7 +194,7 @@ export default class BlockfrostClient {
   /**
    * Returns the call usage of the project.
    *
-   * @returns {Promise<ProjectUsage>} Today's call count and the daily cap.
+   * @returns {Promise<{ callsToday: number, dailyLimit: number }>} Today's call count and the daily cap.
    */
   async getUsage () {
     const metrics = await this.get('/metrics')

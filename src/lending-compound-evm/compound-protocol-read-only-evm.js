@@ -42,6 +42,7 @@ export const SEPOLIA_CONFIG = Object.freeze({
 /**
  * The message thrown when a write method is called on a read-only protocol instance.
  *
+ * @private
  * @type {string}
  */
 const READ_ONLY_MESSAGE = 'This compound protocol instance is read-only and cannot send transactions.'
@@ -54,7 +55,7 @@ export default class CompoundProtocolReadOnlyEvm extends CompoundProtocolEvm {
    * Creates a read-only protocol.
    *
    * @param {WalletAccountReadOnlyEvm} account - The watch-only account to read positions for.
-   * @param {CompoundProtocolConfig} [config] - Which deployment to read from.
+   * @param {CompoundProtocolConfig | undefined} config - Which deployment to read from.
    */
   constructor (account, config = { chainId: ETHEREUM_CHAIN_ID }) {
     super(account, config)
@@ -73,7 +74,7 @@ export default class CompoundProtocolReadOnlyEvm extends CompoundProtocolEvm {
   /**
    * Always throws; a watch-only account can't withdraw.
    *
-   * @returns {Promise<never>} Never resolves.
+   * @returns {Promise<never>}
    * @throws {UnsupportedOperationError} Always.
    */
   async withdraw () {
@@ -96,6 +97,7 @@ export default class CompoundProtocolReadOnlyEvm extends CompoundProtocolEvm {
    * @returns {Promise<never>} Never resolves.
    * @throws {UnsupportedOperationError} Always.
    */
+
   async repay () {
     throw new UnsupportedOperationError(READ_ONLY_MESSAGE)
   }
@@ -115,6 +117,7 @@ export default class CompoundProtocolReadOnlyEvm extends CompoundProtocolEvm {
 
 /**
  * A read-only protocol pinned to the sepolia deployment, so tests don't need to pass a configuration.
+ * @extends CompoundProtocolReadOnlyEvm
  */
 export class SepoliaCompoundProtocolReadOnly extends CompoundProtocolReadOnlyEvm {
   /**

@@ -18,7 +18,7 @@ describe('computeMinBalance', () => {
 
     const minBalance = computeMinBalance(footprint, SCHEDULE)
 
-    expect(minBalance).toBe(400_000n)
+    expect(minBalance).toEqual(400_000n)
   })
 })
 

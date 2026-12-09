@@ -30,7 +30,7 @@ import { DEFAULT_ACCOUNT_CLASS_HASH } from './constants.js'
 /**
  * Gas price suggestions derived from the latest starknet block header.
  *
- * @typedef {Object} StarknetFeeRates
+ * @typedef {Object} CachedStarknetFeeRates
  * @property {bigint} normal - The l1 gas price suggested for regular transactions, in fri.
  * @property {bigint} fast - The l1 gas price suggested for transactions that should land quickly, in fri.
  */
@@ -43,7 +43,7 @@ export default class WalletManagerStarknet extends WalletManager {
    * Creates a manager for starknet wallets.
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or the raw seed bytes.
-   * @param {StarknetWalletConfig} [config] - The node, fee token and paymaster settings.
+   * @param {import("./types.js").StarknetWalletConfig} [config] - The node, fee token and paymaster settings.
    */
   constructor (seed, config = {}) {
     super(seed, config)
@@ -60,9 +60,9 @@ export default class WalletManagerStarknet extends WalletManager {
      * A lazily created client for the configured paymaster.
      *
      * @protected
-     * @type {PaymasterClient | undefined}
+     * @type {PaymasterClient | null}
      */
-    this._paymaster = undefined
+    this._paymaster = null
 
     /** @private */
     this._provider = new RpcProvider({ nodeUrl: config.provider })
@@ -71,7 +71,7 @@ export default class WalletManagerStarknet extends WalletManager {
   /**
    * The paymaster endpoint used for sponsored transactions, if any.
    *
-   * @type {BundlerUrl | undefined}
+   * @type {Bundlerurl | undefined}
    */
   get paymasterUrl () {
     return this._config.paymasterUrl
@@ -92,7 +92,7 @@ export default class WalletManagerStarknet extends WalletManager {
    *
    * @param {string} path - The relative path, such as "0'/0/7".
    * @param {string} [classHash] - The account class used to compute the address (default: '0x061dac032f228abef9c6626f995015233097ae253a7f72d68552db02f2971b8f').
-   * @returns {Promise<WalletAccountStarknet>} The account controlled by the key at that path.
+   * @returns {Promise<Object>} The account controlled by the key at that path.
    */
   async getAccountByPath (path, classHash = DEFAULT_ACCOUNT_CLASS_HASH) {
     const keyPair = deriveStarkKeyPair(this.seed, path)
@@ -123,9 +123,9 @@ export default class WalletManagerStarknet extends WalletManager {
   /**
    * Looks up which other networks carry a token that also lives on starknet.
    *
-   * @param {MultiChainTokenEntry[]} registry - The token registry to search.
+   * @param {MultichainTokenEntry[]} registry - The token registry to search.
    * @param {string} starknetAddress - The token contract on starknet.
-   * @returns {MultiChainTokenEntry | undefined} The registry entry for the token, if it is listed.
+   * @returns {MultichainTokenEntry | undefined} The registry entry for the token, if it is listed.
    */
   findMultiChainToken (registry, starknetAddress) {
     return registry.find(entry => entry.starknetAddress === starknetAddress)
@@ -147,6 +147,7 @@ export default class WalletManagerStarknet extends WalletManager {
 
   /**
    * Disposes every account derived so far and forgets the seed.
+   * Reference: [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559)
    */
   dispose () {
     super.dispose()

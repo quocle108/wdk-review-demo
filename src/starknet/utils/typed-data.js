@@ -39,7 +39,7 @@ import { WALLET_SIGNING_DOMAIN } from '../constants.js'
  * @property {string} nonce - A one-time value that prevents replays.
  * @property {number} executeAfter - The earliest timestamp at which the execution is valid.
  * @property {number} executeBefore - The latest timestamp at which the execution is valid.
- * @property {StarknetCall[]} calls - The calls performed by the account.
+ * @property {Array<StarknetCall>} calls - The calls performed by the account.
  */
 
 /**
@@ -73,7 +73,7 @@ export function buildTypedData (primaryType, types, message, domain = WALLET_SIG
  *
  * @param {OutsideExecutionMessage} execution - The caller, nonce, time window and calls.
  * @param {string} chainId - The chain the execution is bound to.
- * @param {number} [version] - The outside-execution version advertised by the account (default: 2).
+ * @param {number | undefined} version - The outside-execution version advertised by the account (default: 2).
  * @returns {TypedData} The typed data whose signature authorises the execution.
  */
 export function buildOutsideExecutionTypedData (execution, chainId, version = 2) {
@@ -118,7 +118,7 @@ export function buildSessionGrantTypedData (policy, sessionPublicKey, chainId) {
 /**
  * Reports whether a document uses the legacy revision-0 hashing.
  *
- * @param {TypedData} typedData - The document to inspect.
+ * @param {import('starknet').TypedData} typedData - The document to inspect.
  * @returns {boolean} True for revision 0 documents, which are hashed with pedersen.
  */
 export function isLegacyRevision (typedData) {

@@ -16,6 +16,7 @@
 
 /**
  * A failure reported by a starknet node in a json-rpc error response.
+ * @extends Error
  */
 export class StarknetRpcError extends Error {
   /**
@@ -30,7 +31,7 @@ export class StarknetRpcError extends Error {
     this.name = 'StarknetRpcError'
 
     /**
-     * The json-rpc error code reported by the node.
+     * The code.
      *
      * @type {number}
      */
@@ -45,7 +46,7 @@ export class UnknownClassHashError extends Error {
   /**
    * Create an error for an address that has no contract class deployed.
    *
-   * @param {string} address - The address that was looked up.
+   * @param {string} address The address that was looked up.
    */
   constructor (address) {
     super(`No class hash is declared at ${address}.`)
@@ -61,7 +62,7 @@ export class InsufficientFeeBalanceError extends Error {
   /**
    * Create an error for an account whose fee token balance is below the estimated max fee.
    *
-   * @param {bigint} requiredFee - The fee the transaction needs, in the fee token's base unit.
+   * @param {bigint} requiredFee The fee the transaction needs, in the fee token's base unit.
    */
   constructor (requiredFee) {
     super(`The account cannot cover a max fee of ${requiredFee}.`)
@@ -75,7 +76,7 @@ export class InsufficientFeeBalanceError extends Error {
  */
 export class SignerDisposedError extends Error {
   /**
-   * Create an error for a signing attempt made after the key pair was wiped.
+   * Create an error for a signing attempt made after the key pair was wiped (see [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337)).
    */
   constructor () {
     super('The signer of this account has been disposed.')
@@ -92,7 +93,7 @@ export class PaymasterRejectedError extends Error {
    * Create an error carrying the reason a paymaster refused to relay an operation.
    *
    * @param {string} reason - The explanation returned by the paymaster.
-   * @param {string | null} [trackingId] - The tracking id of the refused operation, when one was assigned (default: null).
+   * @param {string | null} [trackingId=null] - The tracking id of the refused operation, when one was assigned.
    */
   constructor (reason, trackingId = null) {
     super(reason)
@@ -109,7 +110,7 @@ export class PaymasterRejectedError extends Error {
 }
 
 /**
- * A sponsored operation that stayed pending past the polling deadline.
+ * Thrown if a sponsored operation stayed pending past the polling deadline.
  */
 export class PaymasterTimeoutError extends Error {
   /**
@@ -126,6 +127,7 @@ export class PaymasterTimeoutError extends Error {
 
 /**
  * A session key whose policy expiry lies in the past.
+ * @extends Error
  */
 export class SessionKeyExpiredError extends Error {
   /**
@@ -141,7 +143,7 @@ export class SessionKeyExpiredError extends Error {
 }
 
 /**
- * A session policy that does not allow the session key to call anything.
+ * Raised when a session policy does not allow the session key to call anything.
  */
 export class InvalidSessionPolicyError extends Error {
   /**
@@ -157,7 +159,7 @@ export class InvalidSessionPolicyError extends Error {
 }
 
 /**
- * A user operation that reaches the paymaster without an owner signature.
+ * Thrown when a user operation reaches the paymaster without an owner signature.
  */
 export class UnsignedUserOperationError extends Error {
   /**

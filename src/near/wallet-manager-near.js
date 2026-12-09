@@ -34,7 +34,7 @@ import NearRpcClient from './providers/rpc-client.js'
 /**
  * The multipliers applied to the base gas price to build the normal and fast fee tiers.
  *
- * @typedef {Object} NearFeeTierMultipliers
+ * @typedef {Object} InternalNearFeeTierMultipliers
  * @property {bigint} normal - The multiplier, in percent, for the normal tier.
  * @property {bigint} fast - The multiplier, in percent, for the fast tier.
  */
@@ -49,6 +49,7 @@ const FEE_TIERS = { normal: 100n, fast: 120n }
 /**
  * The number of milliseconds a gas price snapshot remains usable.
  *
+ * @private
  * @type {number}
  */
 const GAS_PRICE_TTL = 10_000
@@ -67,7 +68,7 @@ export default class WalletManagerNear extends WalletManager {
      * The settings passed to every derived account.
      *
      * @protected
-     * @type {NearWalletConfig}
+     * @type {import('./wallet-account-near.js').NearWalletConfig}
      */
     this._config = config
 
@@ -83,9 +84,9 @@ export default class WalletManagerNear extends WalletManager {
      * A client shared by every fee query of the manager.
      *
      * @protected
-     * @type {NearRpcClient | undefined}
+     * @type {NearRpcClient | null}
      */
-    this._feeClient = undefined
+    this._feeClient = null
 
     /**
      * The last gas price read from the network.
@@ -99,7 +100,7 @@ export default class WalletManagerNear extends WalletManager {
      * The multipliers used to turn the gas price into fee tiers.
      *
      * @protected
-     * @type {NearFeeTierMultipliers}
+     * @type {{ normal: bigint, fast: bigint }}
      */
     this._tiers = FEE_TIERS
 
@@ -115,7 +116,7 @@ export default class WalletManagerNear extends WalletManager {
   /**
    * Returns the account at the given index, creating it on first access.
    *
-   * @param {number} [index] - The index of the account in the derivation path (default: 0).
+   * @param {number} [index=0] - The index of the account in the derivation path.
    * @returns {Promise<WalletAccountNear>} The signing account at that index.
    */
   async getAccount (index = 0) {
@@ -143,6 +144,7 @@ export default class WalletManagerNear extends WalletManager {
   /**
    * Disposes every account and drops the stored fee data.
    */
+
   dispose () {
     for (const account of this._accounts.values()) {
       account.dispose()

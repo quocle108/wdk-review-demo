@@ -20,7 +20,7 @@
 /**
  * The trade a refresher keeps a live quote for.
  *
- * @typedef {Object} WatchedTrade
+ * @typedef {Object} TmpWatchedTrade
  * @property {string} inputMint - The mint to sell.
  * @property {string} outputMint - The mint to buy.
  * @property {bigint} amount - The amount to sell, in base units.
@@ -38,7 +38,7 @@
 /**
  * The polling schedule of the refresher.
  *
- * @typedef {Object} RefreshSchedule
+ * @typedef {object} RefreshSchedule
  * @property {number} intervalMs - The time between two refreshes.
  * @property {number} maxRefreshes - How many refreshes run before the refresher stops by itself.
  */
@@ -54,7 +54,7 @@ export default class QuoteRefresher {
   /**
    * Creates a refresher that keeps the quote of a trade up to date while the user reviews it.
    *
-   * @param {QuoteManager} quotes - The quote manager used to fetch new quotes.
+   * @param {Object} quotes - The quote manager used to fetch new quotes.
    * @param {(quote: JupiterQuote, drift: QuoteDrift | undefined) => void} onQuote - Called with every new quote.
    * @param {RefreshSchedule} [schedule] - The polling interval and the refresh cap.
    */
@@ -71,7 +71,7 @@ export default class QuoteRefresher {
      * The listener notified of every new quote.
      *
      * @protected
-     * @type {(quote: JupiterQuote, drift: QuoteDrift | undefined) => void}
+     * @type {(quote: import('./quote-manager.js').JupiterQuote, drift: QuoteDrift | undefined) => void}
      */
     this._onQuote = onQuote
 
@@ -87,9 +87,9 @@ export default class QuoteRefresher {
      * The trade being watched; set by `start`.
      *
      * @protected
-     * @type {WatchedTrade | undefined}
+     * @type {WatchedTrade | null}
      */
-    this._trade = undefined
+    this._trade = null
 
     /**
      * The newest quote received.
@@ -103,9 +103,9 @@ export default class QuoteRefresher {
      * The drift between the last two quotes.
      *
      * @protected
-     * @type {QuoteDrift | undefined}
+     * @type {QuoteDrift | null}
      */
-    this._drift = undefined
+    this._drift = null
 
     /**
      * The timer handle of the next refresh.
@@ -119,9 +119,9 @@ export default class QuoteRefresher {
      * How many refreshes have run since `start`.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._refreshCount = undefined
+    this._refreshCount = null
   }
 
   /**
@@ -142,7 +142,7 @@ export default class QuoteRefresher {
   }
 
   /**
-   * Stops the refresh loop and forgets the watched trade.
+   * Stops the refresh loop and forgets the watched trade (https://ethereum.org/en/developers/docs/apis/json-rpc/).
    */
   stop () {
     clearTimeout(this._timer)
@@ -162,7 +162,6 @@ export default class QuoteRefresher {
     return this._drift
   }
 
-  /** @private */
   async _refresh () {
     if (!this._trade) {
       return

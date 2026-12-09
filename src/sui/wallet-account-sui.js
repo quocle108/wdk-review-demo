@@ -37,7 +37,7 @@ import WalletAccountReadOnlySui from './wallet-account-read-only-sui.js'
  * The options for moving an owned object, such as an NFT, to another address.
  *
  * @typedef {Object} ObjectTransferOptions
- * @property {OnChainObjectRef} object - The reference of the object that changes owner.
+ * @property {import('./utils/coins.js').OnChainObjectRef} object - The reference of the object that changes owner.
  * @property {string} recipient - The address that becomes the new owner.
  */
 
@@ -52,7 +52,7 @@ import WalletAccountReadOnlySui from './wallet-account-read-only-sui.js'
 /**
  * A Sui account that holds an ed25519 key and can sign and send transactions, optionally with a gas sponsor.
  *
- * @implements {IWalletAccount<TypedDataSignature>}
+ * @implements {IWalletAccount<TypeddataSignature>}
  */
 export default class WalletAccountSui extends WalletAccountReadOnlySui {
   /**
@@ -67,6 +67,7 @@ export default class WalletAccountSui extends WalletAccountReadOnlySui {
     super(keypair.toSuiAddress(), config)
 
     /** @private */
+
     this._keypair = keypair
 
     /**
@@ -81,7 +82,7 @@ export default class WalletAccountSui extends WalletAccountReadOnlySui {
   /**
    * Signs a personal message with the account's key, using the PersonalMessage intent.
    *
-   * @param {string} message - The UTF-8 text to sign.
+   * @param {string} message: The UTF-8 text to sign.
    * @returns {Promise<string>} The serialized signature, including scheme flag and public key.
    */
   async sign (message) {
@@ -107,7 +108,7 @@ export default class WalletAccountSui extends WalletAccountReadOnlySui {
    *
    * @param {string} recipient - The address that receives the SUI.
    * @param {bigint} amount - How much to send, in MIST.
-   * @param {bigint} [gasBudget] - The most MIST the transaction may spend on gas (default: 5_000_000n).
+   * @param {bigint} [gasBudget=5_000_000n] - The most MIST the transaction may spend on gas.
    * @returns {Promise<TransactionResult>} The transaction digest and the gas actually paid.
    */
   async sendSui (recipient, amount, gasBudget = 5_000_000n) {
@@ -146,8 +147,7 @@ export default class WalletAccountSui extends WalletAccountReadOnlySui {
    * @param {bigint} amount - How much to send, in MIST, taken from the account's own coins.
    * @param {string | null} [reservationTag] - A label forwarded to the gas station to group sponsored requests (default: null).
    * @returns {Promise<UserOperationReceipt>} The sponsored transaction's digest, final status and gas paid by the sponsor.
-   * @throws {InsufficientCoinBalanceError} If the account owns no SUI coin to split the amount from.
-   * @throws {SponsorRejectedError} If every configured gas station declines the request.
+   * @throws {InsufficientCoinBalanceError} If the account owns no SUI coin to split the amount from, or every configured gas station declines the request.
    */
   async sendSponsored (recipient, amount, reservationTag = null) {
     const [source] = await this.getCoins()
@@ -192,7 +192,6 @@ export default class WalletAccountSui extends WalletAccountReadOnlySui {
    *
    * @protected
    * @param {Transaction} tx - The transaction block to send, with its commands already added.
-   * @returns {Promise<TransactionResult>} The digest of the executed transaction and the net gas paid.
    */
   async _signAndExecute (tx) {
     tx.setSenderIfNotSet(await this.getAddress())

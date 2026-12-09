@@ -25,7 +25,7 @@ import { DEFAULT_IBC_TIMEOUT_NS, IBC_TRANSFER_PORT, MSG_TYPE_URLS } from '../con
 /**
  * The parameters of an ics-20 fungible token transfer to another chain.
  *
- * @typedef {Object} IbcTransferOptions
+ * @typedef {Object} ResolvedIbcTransferOptions
  * @property {string} sourceChannel - The channel on the sending chain, such as 'channel-141'.
  * @property {string} receiver - The bech32 address on the destination chain.
  * @property {string} denom - The denomination to send; ibc vouchers use their 'ibc/…' hash form.
@@ -46,7 +46,7 @@ import { DEFAULT_IBC_TIMEOUT_NS, IBC_TRANSFER_PORT, MSG_TYPE_URLS } from '../con
  * Channels known to be stable for routing usdt and atom between the hub and the chains the wallet supports,
  * keyed by destination chain id.
  *
- * @type {Readonly<Record<string, string>>}
+ * @type {Readonly<{ [key: string]: string }>}
  */
 export const HUB_CHANNELS = Object.freeze({
   'osmosis-1': 'channel-141',
@@ -65,6 +65,7 @@ export const IBC_DENOM_PREFIX = 'ibc/'
  * The longest memo relayers forward without truncation. Packet-forward memos past this size are rejected by
  * several relayer implementations.
  *
+ * @private
  * @internal
  * @type {number}
  */
@@ -79,6 +80,7 @@ const NS_PER_MS = 1_000_000n
 
 /**
  * The base class of the failures that stop an ibc transfer message from being built.
+ * @extends {CosmosWalletError}
  */
 export class IbcTransferError extends CosmosWalletError {}
 
@@ -89,7 +91,7 @@ export class IbcMemoTooLargeError extends IbcTransferError {
   /**
    * Creates an oversized-memo error.
    *
-   * @param {number} size - The memo size in bytes.
+   * @param {number} size
    */
   constructor (size) {
     super(`The ibc memo is ${size} bytes; relayers accept at most ${MAX_FORWARD_MEMO_BYTES}.`)
@@ -103,7 +105,7 @@ export class MalformedIbcDenomError extends IbcTransferError {
   /**
    * Creates a malformed-denomination error.
    *
-   * @param {string} denom - The voucher denomination that failed validation.
+   * @param {string} denom: The voucher denomination that failed validation.
    */
   constructor (denom) {
     super(`'${denom}' is not a well-formed ibc voucher denomination.`)
@@ -145,7 +147,7 @@ export function buildIbcTransfer (sender, options) {
 /**
  * Computes the voucher denomination a token receives on the destination chain.
  *
- * @param {IbcDenomTrace} trace - The hops and the base denomination of the token.
+ * @param {Object} trace - The hops and the base denomination of the token.
  * @returns {string} The 'ibc/<HASH>' denomination.
  */
 export function toIbcDenom (trace) {

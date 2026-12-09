@@ -20,7 +20,7 @@
 /**
  * The url of a starknet paymaster that bundles sponsored calls, written as an https endpoint.
  *
- * @typedef {string} BundlerUrl
+ * @typedef {string} Bundlerurl
  */
 
 /**
@@ -39,7 +39,7 @@
  *
  * @typedef {Object} SponsoredUserOperation
  * @property {string} id - The tracking id the paymaster assigned to the request.
- * @property {StarknetCall[]} calls - The calls that will run inside the account.
+ * @property {Array<StarknetCall>} calls - The calls that will run inside the account.
  * @property {TypedData} typedData - The SNIP-9 outside-execution document the account must sign.
  * @property {string[]} [signature] - The account signature, present once signed.
  * @property {string | undefined} gasToken - The token that refunds the paymaster, if sponsorship is partial.
@@ -57,7 +57,7 @@
 /**
  * The lifecycle stage of a sponsored operation as tracked by the paymaster.
  *
- * @typedef {'pending' | 'submitted' | 'accepted' | 'reverted'} UserOperationStatus
+ * @typedef {'pending' | 'submitted' | 'accepted' | 'reverted'} UseroperationStatus
  */
 
 /**
@@ -72,7 +72,7 @@
 /**
  * The SNIP-12 domain used when the wallet signs on behalf of an application.
  *
- * @typedef {Object} TypedDataDomainConfig
+ * @typedef {Object} TypeddataDomainConfig
  * @property {string} name - The name of the dapp requesting the signature.
  * @property {string} version - The version string of the dapp's message schema.
  * @property {string} chainId - The short-string encoded chain id, e.g. SN_MAIN.
@@ -92,7 +92,7 @@
 /**
  * Controls how an undeployed account contract is put on chain with deploy_account.
  *
- * @typedef {Object} AccountDeploymentOptions
+ * @typedef {object} AccountDeploymentOptions
  * @property {string} [classHash] - The account class to deploy; the wallet default when absent.
  * @property {string} [salt] - The salt used by deploy_account.
  * @property {boolean} [sponsored] - Whether the paymaster pays for the deployment.
@@ -112,7 +112,7 @@
  * A batch of user operations that the paymaster may submit in one transaction.
  *
  * @typedef {Object} UserOperationBatch
- * @property {SponsoredUserOperation[]} operations - The individual operations, in execution order.
+ * @property {SponsoredUseroperation[]} operations - The individual operations, in execution order.
  * @property {boolean} atomic - Whether a failure of one operation reverts the whole batch.
  */
 

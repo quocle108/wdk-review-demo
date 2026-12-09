@@ -27,6 +27,7 @@ import { DEFAULT_BASE_FEE, NETWORK_PRESETS } from './constants.js'
 /**
  * The percentile of the recent fee distribution used for the "normal" fee rate.
  *
+ * @private
  * @type {string}
  */
 const NORMAL_FEE_PERCENTILE = 'p50'
@@ -40,8 +41,6 @@ const NORMAL_FEE_PERCENTILE = 'p50'
 const FAST_FEE_PERCENTILE = 'p90'
 
 /**
- * The account index used by `getAccount` when the caller does not pass one.
- *
  * @internal
  * @type {number}
  */
@@ -56,7 +55,7 @@ export default class WalletManagerStellar extends WalletManager {
    * Creates a manager for the given seed.
    *
    * @param {string | Uint8Array} seed - The BIP-39 mnemonic or its seed bytes.
-   * @param {StellarWalletConfig} [config] - The network and fee settings shared by every derived account.
+   * @param {StellarWalletConfig | undefined} config - The network and fee settings shared by every derived account.
    */
   constructor (seed, config = {}) {
     super(seed, config)
@@ -68,7 +67,7 @@ export default class WalletManagerStellar extends WalletManager {
   /**
    * Returns the account at the given index, deriving it the first time it is requested.
    *
-   * @param {number} [index] - The hardened account index (default: 0).
+   * @param {number} [index=0] - The hardened account index.
    * @returns {Promise<WalletAccountStellar>} The signing account for that index, shared with later calls.
    */
   async getAccount (index = DEFAULT_ACCOUNT_INDEX) {
@@ -92,7 +91,7 @@ export default class WalletManagerStellar extends WalletManager {
   /**
    * Reads recent inclusion fees from Horizon and maps them to the WDK fee levels.
    *
-   * @returns {Promise<FeeRates>} The per-operation fee, in stroops, for the normal and fast levels.
+   * @returns {Promise<import('@tetherto/wdk-wallet').FeeRates>} The per-operation fee, in stroops, for the normal and fast levels.
    */
   async getFeeRates () {
     const stats = await this._horizon.getFeeStats()

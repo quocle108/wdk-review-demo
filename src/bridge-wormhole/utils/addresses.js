@@ -34,7 +34,7 @@ const EXPLORER_BASE = 'https://wormholescan.io/#/tx'
 /**
  * An address together with the chain it belongs to.
  *
- * @typedef {Object} OnChainAddress
+ * @typedef {Object} OnchainAddress
  * @property {WormholeChainId} chain - The wormhole chain the address lives on.
  * @property {string} native - The address in the chain's own format.
  * @property {UniversalAddress} universal - The same address in the 32-byte wormhole format.
@@ -60,7 +60,7 @@ export function toUniversalAddress (address, isSolana = false) {
  *
  * @param {UniversalAddress} universal - The padded address from a VAA.
  * @param {WormholeChainId} chain - The chain whose format is wanted.
- * @param {boolean} [checksum] - Return evm addresses in eip-55 mixed case (default: true).
+ * @param {boolean} [checksum=true] - Return evm addresses in eip-55 mixed case.
  * @returns {string} The native address.
  */
 export function fromUniversalAddress (universal, chain, checksum = true) {
@@ -89,7 +89,7 @@ export function describeAddress (native, chain) {
  * Builds a link to a message on a block explorer for wormhole messages.
  *
  * @param {OnChainMessageId} messageId - The message to link to.
- * @param {string} [network] - The wormholescan network the link points at, 'Mainnet' or 'Testnet' (default: 'Mainnet').
+ * @param {string} [network] The wormholescan network the link points at, 'Mainnet' or 'Testnet' (default: 'Mainnet').
  * @returns {string} The explorer link for the message.
  */
 export function explorerLink (messageId, network = 'Mainnet') {
@@ -111,7 +111,7 @@ export function chainName (chain, unknownLabel = 'unknown') {
  * Finds the wormhole chain id that corresponds to an evm chain id.
  *
  * @param {number} evmChainId - The evm chain id, such as 137 for polygon.
- * @param {WormholeChainId | null} [fallback] - The id returned when no wormhole chain matches (default: null).
+ * @param {WormholeChainId | null | undefined} fallback - The id returned when no wormhole chain matches (default: null).
  * @returns {WormholeChainId | null} The wormhole chain id, or the fallback.
  */
 export function fromEvmChainId (evmChainId, fallback = null) {

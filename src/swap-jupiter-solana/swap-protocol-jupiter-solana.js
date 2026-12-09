@@ -33,7 +33,7 @@ import { SwapFeeLimitExceededError, ReadOnlyAccountError } from './errors.js'
  *
  * @typedef {Object} JupiterSwapConfig
  * @property {JupiterApiConfig} [api] - The settings of the jupiter http api.
- * @property {number} [slippageBps] - The slippage tolerance in basis points (default: 50).
+ * @property {number} [slippageBps=50] - The slippage tolerance in basis points.
  * @property {bigint} [swapMaxFee] - The largest network fee, in lamports, a swap may pay.
  */
 
@@ -50,7 +50,7 @@ import { SwapFeeLimitExceededError, ReadOnlyAccountError } from './errors.js'
 /**
  * The limits enforced on every swap.
  *
- * @typedef {Object} SwapGuards
+ * @typedef {object} SwapGuards
  * @property {number} slippageBps - The slippage tolerance in basis points.
  * @property {bigint | undefined} maxNetworkFee - The fee ceiling in lamports, or undefined for no ceiling.
  * @property {number} maxPriceImpactPct - The largest price impact, in percent, a route may have.
@@ -65,6 +65,7 @@ const DEFAULT_GUARDS = { slippageBps: 50, maxNetworkFee: undefined, maxPriceImpa
 
 /**
  * A swap protocol that routes trades through the jupiter aggregator on solana.
+ * @extends {SwapProtocol}
  */
 export default class JupiterSwapProtocolSolana extends SwapProtocol {
   /**
@@ -80,7 +81,7 @@ export default class JupiterSwapProtocolSolana extends SwapProtocol {
      * The api, slippage and fee settings.
      *
      * @protected
-     * @type {JupiterSwapConfig}
+     * @type {{ api?: JupiterApiConfig, slippageBps?: number, swapMaxFee?: bigint }}
      */
     this._config = config
 
@@ -100,9 +101,9 @@ export default class JupiterSwapProtocolSolana extends SwapProtocol {
      * The jupiter api client, created on the first quote.
      *
      * @protected
-     * @type {JupiterApiClient | undefined}
+     * @type {JupiterApiClient | null}
      */
-    this._api = undefined
+    this._api = null
 
     /**
      * The quote manager, created together with the api client.
@@ -116,9 +117,9 @@ export default class JupiterSwapProtocolSolana extends SwapProtocol {
      * The token list used to check that both mints are tradable.
      *
      * @protected
-     * @type {TokenList | undefined}
+     * @type {TokenList | null}
      */
-    this._tokens = undefined
+    this._tokens = null
 
     /**
      * The receipt of the last executed swap.
@@ -132,9 +133,9 @@ export default class JupiterSwapProtocolSolana extends SwapProtocol {
      * The public key of the account, read once from the wallet account.
      *
      * @protected
-     * @type {string | undefined}
+     * @type {string | null}
      */
-    this._owner = undefined
+    this._owner = null
   }
 
   /**
@@ -154,8 +155,7 @@ export default class JupiterSwapProtocolSolana extends SwapProtocol {
    *
    * @param {SwapOptions} options - The input mint, output mint and amount to trade.
    * @returns {Promise<SwapResult>} The transaction signature, fee and amounts of the swap.
-   * @throws {ReadOnlyAccountError} If the account cannot sign.
-   * @throws {SwapFeeLimitExceededError} If the network fee is above the configured ceiling.
+   * @throws {ReadOnlyAccountError} If the account cannot sign, or the network fee is above the configured ceiling.
    */
   async swap (options) {
     if (typeof this._account.signTransaction !== 'function') {
@@ -195,7 +195,7 @@ export default class JupiterSwapProtocolSolana extends SwapProtocol {
    *
    * @protected
    * @param {SwapOptions} options - The swap to quote.
-   * @returns {Promise<JupiterQuote>} The best route found by jupiter.
+   * @returns {Promise<import('./quotes/quote-manager.js').JupiterQuote>} The best route found by jupiter.
    */
   async _quote (options) {
     this._api ??= new JupiterApiClient(this._config.api)

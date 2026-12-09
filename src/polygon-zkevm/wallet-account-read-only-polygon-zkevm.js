@@ -44,7 +44,7 @@ import { BatchNotVerifiedError } from './errors.js'
  * @typedef {Object} OnChainTransactionStatus
  * @property {string} hash - The l2 transaction hash.
  * @property {number} blockNumber - The l2 block that included the transaction.
- * @property {OnChainBatchInfo} batch - The batch that contains the block.
+ * @property {import('./types.js').OnChainBatchInfo} batch - The batch that contains the block.
  */
 
 const ERC20_ABI = [
@@ -60,7 +60,7 @@ export default class WalletAccountReadOnlyPolygonZkevm extends WalletAccountRead
    * Creates a read-only account for an address on polygon zkevm.
    *
    * @param {string} address - The externally owned or smart account address.
-   * @param {PolygonZkevmWalletConfig} [config] - The node and bundler settings.
+   * @param {PolygonZkevmWalletConfig | undefined} config - The node and bundler settings.
    */
   constructor (address, config = {}) {
     super(address)
@@ -77,9 +77,9 @@ export default class WalletAccountReadOnlyPolygonZkevm extends WalletAccountRead
      * The ethers provider for standard eth_ calls.
      *
      * @protected
-     * @type {JsonRpcProvider | undefined}
+     * @type {JsonRpcProvider | null}
      */
-    this._provider = undefined
+    this._provider = null
 
     /** @private */
     this._zkevm = new ZkevmRpc(config.provider)
@@ -92,7 +92,7 @@ export default class WalletAccountReadOnlyPolygonZkevm extends WalletAccountRead
   /**
    * Returns the native ETH balance of the account.
    *
-   * @param {string | number} [blockTag] - The block at which the balance is read (default: 'latest').
+   * @param {string | number} [blockTag='latest'] - The block at which the balance is read.
    * @returns {Promise<bigint>} The balance, in wei.
    */
   async getBalance (blockTag = 'latest') {
@@ -115,7 +115,7 @@ export default class WalletAccountReadOnlyPolygonZkevm extends WalletAccountRead
    *
    * @param {string} tokenAddress - The token whose Transfer logs are read.
    * @param {number} [lookbackBlocks] - How many blocks behind the head are scanned (default: 50_000).
-   * @param {number} [maxEntries] - The cap on returned entries (default: 20).
+   * @param {number | undefined} maxEntries - The cap on returned entries (default: 20).
    * @returns {Promise<ZkevmTransferEntry[]>} The transfers touching the account.
    */
   async getTransfers (tokenAddress, lookbackBlocks = 50_000, maxEntries = 20) {
@@ -155,7 +155,7 @@ export default class WalletAccountReadOnlyPolygonZkevm extends WalletAccountRead
    * Resolves only once a transaction's batch has reached a requested finality.
    *
    * @param {string} hash - The l2 transaction to follow.
-   * @param {OnChainFinality} [target] - The finality stage to wait for (default: 'verified').
+   * @param {OnChainFinality} [target='verified'] - The finality stage to wait for.
    * @param {number} [pollMs] - The pause between finality checks (default: 30_000).
    * @param {number} [maxPolls] - The number of checks after which the wait fails (default: 240).
    * @returns {Promise<OnChainBatchInfo>} The batch once it has reached the target stage.

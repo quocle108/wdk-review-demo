@@ -28,7 +28,7 @@ import { RpcRequestError, RpcTimeoutError } from '../errors.js'
 /**
  * The status payload a node reports about itself.
  *
- * @typedef {Object} NearNodeStatus
+ * @typedef {Object} TmpNearNodeStatus
  * @property {string} chainId - The chain the node follows, e.g. `mainnet` or `testnet`.
  * @property {number} latestBlockHeight - The height of the newest block known to the node.
  * @property {boolean} syncing - Whether the node is still catching up with the network.
@@ -46,7 +46,7 @@ import { RpcRequestError, RpcTimeoutError } from '../errors.js'
 /**
  * The counters this client collects about its own traffic.
  *
- * @typedef {Object} NearRpcStats
+ * @typedef {object} NearRpcStats
  * @property {number} requests - How many requests were sent since the client was created.
  * @property {number} failures - How many of those requests ended with an rpc or transport error.
  */
@@ -64,7 +64,7 @@ import { RpcRequestError, RpcTimeoutError } from '../errors.js'
 /**
  * The template every request body is copied from.
  *
- * @type {JsonRpcEnvelope}
+ * @type {{ jsonrpc: '2.0', id: number, method: string, params: unknown }}
  */
 const ENVELOPE_TEMPLATE = Object.freeze({ jsonrpc: '2.0', id: 0, method: '', params: null })
 
@@ -79,7 +79,7 @@ export default class NearRpcClient {
      * The normalized client configuration.
      *
      * @protected
-     * @type {NearRpcConfig}
+     * @type {Object}
      */
     this._config = typeof config === 'string' ? { url: config } : config
 
@@ -95,9 +95,9 @@ export default class NearRpcClient {
      * The genesis information, which is loaded once and then served from memory.
      *
      * @protected
-     * @type {NearGenesisInfo | undefined}
+     * @type {NearGenesisInfo | null}
      */
-    this._genesis = undefined
+    this._genesis = null
 
     /**
      * The status of the node at the time of the last health check.
@@ -111,9 +111,9 @@ export default class NearRpcClient {
      * The wall-clock time of the last health check, in milliseconds since the epoch.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._lastStatusAt = undefined
+    this._lastStatusAt = null
 
     /**
      * The request and failure counters.
@@ -127,9 +127,9 @@ export default class NearRpcClient {
      * The abort controller of the request in flight, kept so that `close` can cancel it.
      *
      * @protected
-     * @type {AbortController | undefined}
+     * @type {AbortController | null}
      */
-    this._inflight = undefined
+    this._inflight = null
   }
 
   /**
@@ -180,7 +180,7 @@ export default class NearRpcClient {
   /**
    * Runs a `query` request, the rpc entry point for account, key and contract views.
    *
-   * @param {Record<string, unknown>} request - The query parameters, including `request_type`.
+   * @param {Record<string, unknown>} request The query parameters, including `request_type`.
    * @returns {Promise<any>} The query result returned by the node.
    */
   async query (request) {
@@ -205,7 +205,7 @@ export default class NearRpcClient {
   /**
    * Returns the node status, reusing the last answer for a few seconds.
    *
-   * @param {number} [maxAge] - How old, in milliseconds, a stored status may be before it is fetched again (default: 5000).
+   * @param {number} [maxAge=5000] - How old, in milliseconds, a stored status may be before it is fetched again.
    * @returns {Promise<NearNodeStatus>} The chain id, head height and sync flag of the node.
    */
   async getStatus (maxAge = 5000) {
@@ -233,7 +233,7 @@ export default class NearRpcClient {
   }
 
   /**
-   * Cancels the request in flight, if any.
+   * Cancels the request in flight, if any. See [WDK docs](https://docs.wallet.tether.io/sdk/get-started).
    */
   close () {
     this._inflight?.abort()

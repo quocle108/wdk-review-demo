@@ -23,7 +23,7 @@ import { StarknetRpcError } from '../errors.js'
  * How the rpc client reaches starknet nodes and how hard it tries before giving up.
  *
  * @typedef {Object} RpcClientOptions
- * @property {string[]} urls - The node endpoints, tried in order on failure.
+ * @property {Array<string>} urls - The node endpoints, tried in order on failure.
  * @property {number} [timeout] - The per-request timeout, in milliseconds.
  * @property {number} [retries] - How many times a request is retried on another endpoint.
  */
@@ -39,7 +39,7 @@ import { StarknetRpcError } from '../errors.js'
  */
 
 /**
- * A json-rpc client for starknet nodes with failover between several endpoints.
+ * A json-rpc client for starknet nodes with failover between several endpoints (see [EIP-712](https://eips.ethereum.org/EIPS/eip-712)).
  */
 export class StarknetRpcClient {
   /**
@@ -49,12 +49,14 @@ export class StarknetRpcClient {
    */
   constructor (options) {
     /** @private */
+
     this._urls = options.urls
 
     /** @private */
     this._timeout = options.timeout ?? 10_000
 
     /** @private */
+
     this._retries = options.retries ?? options.urls.length - 1
 
     /** @private */
@@ -65,7 +67,7 @@ export class StarknetRpcClient {
    * Sends a json-rpc request, moving to the next endpoint if the current one fails.
    *
    * @param {string} method - The rpc method name, such as starknet_call.
-   * @param {unknown[]} [params] - The positional parameters of the request.
+   * @param {Array<unknown>} [params] - The positional parameters of the request.
    * @returns {Promise<unknown>} The result field of the json-rpc response.
    * @throws {StarknetRpcError} If every endpoint failed.
    */
@@ -110,7 +112,7 @@ export class StarknetRpcClient {
    * Locates a transaction inside its block.
    *
    * @param {string} transactionHash - The transaction to locate.
-   * @returns {Promise<OnChainLocation | undefined>} The block and index of the transaction, or undefined if it is not yet included.
+   * @returns {Promise<import('../types.js').OnChainLocation | undefined>} The block and index of the transaction, or undefined if it is not yet included.
    */
   async getTransactionLocation (transactionHash) {
     const receipt = await this.request('starknet_getTransactionReceipt', [transactionHash])
@@ -173,7 +175,7 @@ export class StarknetRpcClient {
    *
    * @param {string} contractAddress - The contract owning the storage.
    * @param {string} key - The storage key, as a felt.
-   * @param {string} [blockId] - The block at which the slot is read (default: 'latest').
+   * @param {string} [blockId='latest'] - The block at which the slot is read.
    * @returns {Promise<string>} The felt stored in the slot.
    */
   async getStorageAt (contractAddress, key, blockId = 'latest') {

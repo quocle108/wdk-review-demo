@@ -31,6 +31,7 @@ import { DustOutputError } from './errors.js'
  * first address.
  *
  * @type {string}
+ * @private
  */
 const DEFAULT_RELATIVE_PATH = "0'/0/0"
 
@@ -46,7 +47,7 @@ const SIGNAL_RBF = true
 /**
  * A fully witnessed litecoin transaction, serialized and ready to be relayed.
  *
- * @typedef {Object} LitecoinSignedTransaction
+ * @typedef {object} LitecoinSignedTransaction
  * @property {string} hex - The raw transaction in segwit serialization, hex encoded.
  * @property {string} txid - The id of the transaction, computed without the witness data.
  * @property {number} vsize - The virtual size in vbytes, which the fee rate is applied to.
@@ -62,7 +63,7 @@ export default class WalletAccountLitecoin extends WalletAccountReadOnlyLitecoin
    * Derives an account from a seed.
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or the raw seed bytes.
-   * @param {string} [path] - The path relative to "m/84'/2'" (default: "0'/0/0").
+   * @param {string} [path="0'/0/0"] - The path relative to "m/84'/2'".
    * @param {LitecoinWalletConfig} [config] - The network and electrum server to use.
    */
   constructor (seed, path = DEFAULT_RELATIVE_PATH, config = {}) {
@@ -74,11 +75,7 @@ export default class WalletAccountLitecoin extends WalletAccountReadOnlyLitecoin
     this._signer = signer
   }
 
-  /**
-   * The full derivation path of the account.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   get path () {
     return this._signer.path
   }
@@ -97,8 +94,7 @@ export default class WalletAccountLitecoin extends WalletAccountReadOnlyLitecoin
    *
    * @param {LitecoinTransaction} tx - The recipient, the amount and an optional confirmation target.
    * @returns {Promise<TransactionResult>} The transaction id and the fee it paid.
-   * @throws {DustOutputError} If the amount is below the dust threshold for a segwit output.
-   * @throws {InsufficientFundsError} If the unspent outputs can't cover the amount and the fee.
+   * @throws {DustOutputError} If the amount is below the dust threshold for a segwit output, or the unspent outputs can't cover the amount and the fee.
    */
   async sendTransaction (tx) {
     const value = BigInt(tx.value)
@@ -129,7 +125,7 @@ export default class WalletAccountLitecoin extends WalletAccountReadOnlyLitecoin
   }
 
   /**
-   * Wipes the private key. The account can no longer sign afterwards.
+   * Wipes the private key. The account can no longer sign afterwards (see [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)).
    */
   dispose () {
     this._signer.dispose()

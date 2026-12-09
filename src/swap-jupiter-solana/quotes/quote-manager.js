@@ -38,7 +38,7 @@ import { NoRouteFoundError, PriceImpactTooHighError } from '../errors.js'
 /**
  * The key that identifies a quote request.
  *
- * @typedef {Object} QuoteRequestKey
+ * @typedef {object} QuoteRequestKey
  * @property {string} inputMint - The mint to sell.
  * @property {string} outputMint - The mint to buy.
  * @property {bigint} amount - The amount to sell.
@@ -55,6 +55,7 @@ import { NoRouteFoundError, PriceImpactTooHighError } from '../errors.js'
 /**
  * The freshness rules used by default; quotes go stale quickly on solana.
  *
+ * @private
  * @type {QuoteFreshness}
  */
 const QUOTE_FRESHNESS = { maxAgeMs: 4_000, maxSlotLag: 10 }
@@ -72,7 +73,7 @@ export default class QuoteManager {
    *
    * @param {JupiterApiClient} api - The api client used for `/quote` requests.
    * @param {number} slippageBps - The slippage tolerance in basis points.
-   * @param {number} [maxPriceImpactPct] - The largest price impact, in percent, that is accepted (default: 5).
+   * @param {number} [maxPriceImpactPct=5] - The largest price impact, in percent, that is accepted.
    */
   constructor (api, slippageBps, maxPriceImpactPct = 5) {
     /**
@@ -84,8 +85,6 @@ export default class QuoteManager {
     this._api = api
 
     /**
-     * The slippage tolerance in basis points.
-     *
      * @protected
      * @type {number}
      */
@@ -103,7 +102,7 @@ export default class QuoteManager {
      * The freshness rules for stored quotes.
      *
      * @protected
-     * @type {QuoteFreshness}
+     * @type {{ maxAgeMs: number, maxSlotLag: number }}
      */
     this._freshness = QUOTE_FRESHNESS
 
@@ -119,9 +118,9 @@ export default class QuoteManager {
      * The newest quote and the request it answered.
      *
      * @protected
-     * @type {JupiterQuote | undefined}
+     * @type {JupiterQuote | null}
      */
-    this._latest = undefined
+    this._latest = null
 
     /**
      * The request that produced the newest quote.
@@ -135,9 +134,9 @@ export default class QuoteManager {
      * When the newest quote was received, in milliseconds since the epoch.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._latestAt = undefined
+    this._latestAt = null
   }
 
   /**
@@ -192,7 +191,7 @@ export default class QuoteManager {
   }
 
   /**
-   * Drops the stored quote so the next request goes to the api.
+   * Drops the stored quote so the next request goes to the api. See [TON docs](https://docs.ton.org/develop/smart-contracts/fees).
    */
   invalidate () {
     this._latest = undefined

@@ -25,7 +25,7 @@ import { PriceUnavailableError, StalePriceError } from '../errors.js'
 /**
  * A usd price for a market's underlying together with where and when it was observed.
  *
- * @typedef {Object} PriceQuote
+ * @typedef {object} PriceQuote
  * @property {bigint} price - The price of one whole unit of the underlying in usd, scaled by 1e18.
  * @property {number} updatedAt - The unix time, in seconds, of the price's last update.
  * @property {string} source - A short label for where the price came from.
@@ -39,12 +39,7 @@ import { PriceUnavailableError, StalePriceError } from '../errors.js'
  * @property {number} heartbeatSeconds - How often the feed updates at minimum; older answers count as stale.
  */
 
-/**
- * The largest relative gap, in basis points, accepted between the protocol oracle and the reference feed
- * before the module stops trusting the protocol price.
- *
- * @type {number}
- */
+/** @type {number} */
 export const MAX_PRICE_DEVIATION_BPS = 300
 
 /**
@@ -57,7 +52,7 @@ const BPS = 10_000
 /**
  * Chainlink usd feeds for the underlyings the module cross-checks, keyed by lower-cased cToken address.
  *
- * @type {Readonly<Record<string, ChainlinkFeedConfig>>}
+ * @type {Readonly<{ [key: string]: ChainlinkFeedConfig }>}
  */
 export const REFERENCE_FEEDS = Object.freeze({
   '0xf650c3d88d12db855b8bf7d11be6c55a4e07dcc9': { aggregator: '0x3E7d1eAB13ad0104d2750B8863b489D65364e32D', heartbeatSeconds: 86_400 },
@@ -72,11 +67,7 @@ export const REFERENCE_FEEDS = Object.freeze({
  */
 const CHAINLINK_USD_DECIMALS = 8
 
-/**
- * A source of underlying prices for compound markets.
- *
- * @interface
- */
+/** @interface */
 export class PriceSource {
   /**
    * Returns the price of a market's underlying.
@@ -90,8 +81,6 @@ export class PriceSource {
 }
 
 /**
- * Reads prices from the oracle the comptroller itself uses, so quotes match the protocol's liquidity math.
- *
  * @implements {PriceSource}
  */
 export class ComptrollerPriceSource extends PriceSource {
@@ -105,6 +94,7 @@ export class ComptrollerPriceSource extends PriceSource {
     super()
 
     /** @private */
+
     this._oracle = new Contract(oracle, PRICE_ORACLE_ABI, provider)
   }
 
@@ -127,9 +117,6 @@ export class ComptrollerPriceSource extends PriceSource {
 }
 
 /**
- * Reads prices from chainlink feeds. Used as an independent reference to detect a misbehaving protocol
- * oracle.
- *
  * @implements {PriceSource}
  */
 export class ChainlinkPriceSource extends PriceSource {
@@ -143,6 +130,7 @@ export class ChainlinkPriceSource extends PriceSource {
     super()
 
     /** @private */
+
     this._provider = provider
 
     /** @private */
@@ -154,8 +142,7 @@ export class ChainlinkPriceSource extends PriceSource {
    *
    * @param {string} market - The cToken address.
    * @returns {Promise<PriceQuote>} The feed price, rescaled to 18 decimals.
-   * @throws {PriceUnavailableError} If no feed is configured for the market.
-   * @throws {StalePriceError} If the feed's last answer is older than its heartbeat.
+   * @throws {PriceUnavailableError} If no feed is configured for the market, or the feed's last answer is older than its heartbeat.
    */
   async getPrice (market) {
     const feed = this._feeds[market.toLowerCase()]
@@ -185,7 +172,7 @@ export default class CrossCheckedPriceSource extends ComptrollerPriceSource {
    *
    * @param {string} oracle - The address of the comptroller's oracle.
    * @param {Provider} provider - The provider shared by both sources.
-   * @param {number} [maxDeviationBps] - The tolerated gap between the two prices, in basis points (default: 300).
+   * @param {number} [maxDeviationBps=300] - The tolerated gap between the two prices, in basis points.
    */
   constructor (oracle, provider, maxDeviationBps = MAX_PRICE_DEVIATION_BPS) {
     super(oracle, provider)
@@ -194,6 +181,7 @@ export default class CrossCheckedPriceSource extends ComptrollerPriceSource {
     this._reference = new ChainlinkPriceSource(provider)
 
     /** @private */
+
     this._maxDeviationBps = maxDeviationBps
   }
 

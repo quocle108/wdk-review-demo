@@ -21,7 +21,7 @@ import { StakePoolRetiredError } from '../errors.js'
 /**
  * The economic terms a stake pool registered on chain.
  *
- * @typedef {Object} PoolTerms
+ * @typedef {Object} InternalPoolTerms
  * @property {bigint} fixedCost - The lovelace the operator takes from each epoch's rewards before the margin.
  * @property {number} margin - The share of the remaining rewards the operator keeps, between 0 and 1.
  * @property {bigint} pledge - The lovelace the owners promised to delegate themselves.
@@ -39,7 +39,7 @@ import { StakePoolRetiredError } from '../errors.js'
 /**
  * The live performance figures of a stake pool.
  *
- * @typedef {Object} PoolPerformance
+ * @typedef {Object} InternalPoolPerformance
  * @property {bigint} liveStake - The lovelace currently delegated to the pool.
  * @property {number} saturation - The live stake as a share of the saturation point.
  * @property {number} blocksMinted - The number of blocks the pool has ever produced.
@@ -58,7 +58,7 @@ import { StakePoolRetiredError } from '../errors.js'
 /**
  * The thresholds used to flag pools that are risky to delegate to.
  *
- * @typedef {Object} DelegationWarnings
+ * @typedef {object} DelegationWarnings
  * @property {number} saturationLimit - The saturation above which rewards start to shrink.
  * @property {number} marginLimit - The margin above which the pool is flagged as expensive.
  */
@@ -74,7 +74,7 @@ export default class StakePoolRegistry {
   /**
    * Creates a registry that looks up and remembers stake pools.
    *
-   * @param {BlockfrostClient} provider - The client used for `/pools` requests.
+   * @param {BlockfrostClient} provider The client used for `/pools` requests.
    */
   constructor (provider) {
     /**
@@ -86,7 +86,7 @@ export default class StakePoolRegistry {
     this._provider = provider
 
     /**
-     * The summaries already built, keyed by pool id.
+     * The pools.
      *
      * @protected
      * @type {Map<string, StakePoolSummary>}
@@ -105,7 +105,7 @@ export default class StakePoolRegistry {
      * The pool the wallet currently delegates to, once it has been resolved.
      *
      * @protected
-     * @type {StakePoolSummary | undefined}
+     * @type {{ poolId: string, terms: PoolTerms, metadata: PoolMetadata | undefined, performance: PoolPerformance } | undefined}
      */
     this._delegated = undefined
 
@@ -121,9 +121,9 @@ export default class StakePoolRegistry {
      * The number of pools registered on the network, read on demand.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._poolCount = undefined
+    this._poolCount = null
   }
 
   /**
@@ -161,7 +161,7 @@ export default class StakePoolRegistry {
   /**
    * Resolves and remembers the pool a stake address delegates to.
    *
-   * @param {string} stakeAddress - The bech32 reward address of the wallet.
+   * @param {string} stakeAddress The bech32 reward address of the wallet.
    * @returns {Promise<StakePoolSummary | undefined>} The delegated pool, or undefined when the key is not delegated.
    */
   async getDelegatedPool (stakeAddress) {
@@ -200,6 +200,7 @@ export default class StakePoolRegistry {
 
   /**
    * Returns how many pools are registered.
+   * Docs: https://ethereum.org/en/developers/docs/apis/json-rpc/
    *
    * @returns {Promise<number>} The number of active pools on the network.
    */

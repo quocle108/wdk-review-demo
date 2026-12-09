@@ -28,8 +28,6 @@ import { TransactionExpiredError } from '../errors.js'
  */
 
 /**
- * The confirmation progress of a submitted transaction.
- *
  * @typedef {Object} ConfirmationProgress
  * @property {string} txHash - The transaction being tracked.
  * @property {number} confirmations - How many blocks have been added on top of the including block.
@@ -47,7 +45,7 @@ import { TransactionExpiredError } from '../errors.js'
 /**
  * The settlement policy used when none is given; 15 blocks is about five minutes on mainnet.
  *
- * @type {SettlementPolicy}
+ * @type {Object}
  */
 export const DEFAULT_SETTLEMENT = { depth: 15, pollMs: 20_000 }
 
@@ -61,12 +59,7 @@ export default class SubmissionTracker {
    * @param {SettlementPolicy} [policy] - The depth and polling interval.
    */
   constructor (provider, txHash, ttl, policy = DEFAULT_SETTLEMENT) {
-    /**
-     * The provider used for lookups.
-     *
-     * @protected
-     * @type {BlockfrostClient}
-     */
+    /** @protected @type {BlockfrostClient} */
     this._provider = provider
 
     /**
@@ -78,8 +71,6 @@ export default class SubmissionTracker {
     this._txHash = txHash
 
     /**
-     * The last slot at which the transaction may still be included.
-     *
      * @protected
      * @type {number}
      */
@@ -97,9 +88,9 @@ export default class SubmissionTracker {
      * Where the transaction was included; unknown until the provider indexes it.
      *
      * @protected
-     * @type {InclusionInfo | undefined}
+     * @type {InclusionInfo | null}
      */
-    this._inclusion = undefined
+    this._inclusion = null
 
     /**
      * The progress reported by the last poll.
@@ -113,9 +104,9 @@ export default class SubmissionTracker {
      * The height of the chain tip at the last poll.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._tipHeight = undefined
+    this._tipHeight = null
 
     /**
      * The fee the transaction paid, in lovelace, read once it is included.
@@ -129,9 +120,9 @@ export default class SubmissionTracker {
      * The polling loop that is running, shared by every caller of `waitUntilSettled`.
      *
      * @protected
-     * @type {Promise<ConfirmationProgress> | undefined}
+     * @type {Promise<ConfirmationProgress> | null}
      */
-    this._waiting = undefined
+    this._waiting = null
   }
 
   /**
@@ -172,7 +163,7 @@ export default class SubmissionTracker {
   /**
    * Polls until the transaction reaches the settlement depth.
    *
-   * @returns {Promise<ConfirmationProgress>} The final progress, with `settled` set to true.
+   * @returns {Promise<{ txHash: string, confirmations: number, settled: boolean }>} The final progress, with `settled` set to true.
    * @throws {TransactionExpiredError} If the transaction expires before being included.
    */
   async waitUntilSettled () {

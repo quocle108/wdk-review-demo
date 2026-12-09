@@ -17,8 +17,6 @@
 import { InsufficientFundsError } from '../errors.js'
 
 /**
- * One quantity inside a utxo value.
- *
  * @typedef {Object} UtxoAmount
  * @property {string} unit - `lovelace`, or the policy id followed by the hex asset name.
  * @property {string} quantity - The quantity as a decimal string.
@@ -38,7 +36,7 @@ import { InsufficientFundsError } from '../errors.js'
  * The outcome of a coin selection.
  *
  * @typedef {Object} CoinSelection
- * @property {Utxo[]} inputs - The outputs chosen to fund the transaction.
+ * @property {Array<Utxo>} inputs - The outputs chosen to fund the transaction.
  * @property {bigint} inputLovelace - The total lovelace of the chosen inputs.
  * @property {bigint} change - The lovelace returned to the wallet after the target and fee.
  */
@@ -57,7 +55,7 @@ import { InsufficientFundsError } from '../errors.js'
  *
  * @typedef {Object} SelectionStrategy
  * @property {'largest-first' | 'random-improve'} order - The order inputs are tried in.
- * @property {number} maxInputs - The largest number of inputs a selection may use.
+ * @property {number} maxInputs The largest number of inputs a selection may use.
  */
 
 /**
@@ -70,7 +68,7 @@ export const DEFAULT_STRATEGY = { order: 'largest-first', maxInputs: 120 }
 /**
  * Returns the lovelace stored in an unspent output.
  *
- * @param {Utxo} utxo - The output to read.
+ * @param {Utxo} utxo - The utxo.
  * @returns {bigint} The ada part of the output value, in lovelace.
  */
 export function lovelaceOf (utxo) {
@@ -91,7 +89,7 @@ export default class UtxoSelector {
      * The outputs available for spending.
      *
      * @protected
-     * @type {Utxo[]}
+     * @type {Array<Utxo>}
      */
     this._utxos = utxos
 
@@ -107,7 +105,7 @@ export default class UtxoSelector {
      * The outputs sorted by lovelace, computed on the first selection.
      *
      * @protected
-     * @type {Utxo[] | undefined}
+     * @type {Array<Utxo> | undefined}
      */
     this._sorted = undefined
 
@@ -123,9 +121,9 @@ export default class UtxoSelector {
      * The target of the last selection attempt, kept so a retry with a higher fee can reuse it.
      *
      * @protected
-     * @type {SelectionTarget | undefined}
+     * @type {SelectionTarget | null}
      */
-    this._lastTarget = undefined
+    this._lastTarget = null
 
     /**
      * The total lovelace of every output, computed once.
@@ -141,8 +139,7 @@ export default class UtxoSelector {
    *
    * @param {SelectionTarget} target - The amount, fee and minimum change to satisfy.
    * @returns {CoinSelection} The chosen inputs and the resulting change.
-   * @throws {RangeError} If the target amount is not positive.
-   * @throws {InsufficientFundsError} If all outputs together cannot cover the target.
+   * @throws {RangeError} If the target amount is not positive, or all outputs together cannot cover the target.
    */
   select (target) {
     if (target.lovelace <= 0n) {
@@ -191,7 +188,6 @@ export default class UtxoSelector {
     return this.select({ ...this._lastTarget, feeEstimate })
   }
 
-  /** @private */
   _ordered () {
     if (!this._sorted) {
       this._sorted = [...this._utxos].sort((a, b) => (lovelaceOf(b) > lovelaceOf(a) ? 1 : -1))

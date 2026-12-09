@@ -19,7 +19,7 @@ import { TransactionError, ValueError } from '@tetherto/wdk-wallet'
 /**
  * Extra context attached to errors that originate from a broadcast transaction.
  *
- * @typedef {Object} CosmosTxErrorContext
+ * @typedef {object} CosmosTxErrorContext
  * @property {string} [txHash] - The hash of the transaction that failed, if the node returned one.
  * @property {number} [code] - The abci response code reported by the node.
  * @property {string} [codespace] - The sdk module that produced the error code (e.g. 'sdk', 'staking').
@@ -34,7 +34,7 @@ export class CosmosWalletError extends Error {
    * Creates a new cosmos wallet error.
    *
    * @param {string} message - A human-readable explanation of what went wrong.
-   * @param {ErrorOptions} [options] - Standard error options, used to chain the underlying cause.
+   * @param {ErrorOptions | undefined} options - Standard error options, used to chain the underlying cause.
    */
   constructor (message, options) {
     super(message, options)
@@ -48,8 +48,6 @@ export class CosmosWalletError extends Error {
  */
 export class InvalidBech32AddressError extends ValueError {
   /**
-   * Creates an invalid bech32 address error.
-   *
    * @param {string} address - The rejected input, echoed back so callers can show it to the user.
    * @param {string} expectedPrefix - The human-readable part the active chain requires.
    */
@@ -64,6 +62,7 @@ export class InvalidBech32AddressError extends ValueError {
 /**
  * Signals that the node answered check-tx or deliver-tx with a non-zero code. The code and codespace are
  * kept so that callers can tell a sequence mismatch from an out-of-gas failure.
+ * @extends TransactionError
  */
 export class CosmosBroadcastError extends TransactionError {
   /**
@@ -78,7 +77,7 @@ export class CosmosBroadcastError extends TransactionError {
     /**
      * Where in the chain the failure was reported.
      *
-     * @type {CosmosTxErrorContext}
+     * @type {{ txHash?: string, code?: number, codespace?: string }}
      */
     this.context = context
   }
@@ -92,6 +91,7 @@ export class SequenceMismatchError extends CosmosBroadcastError {}
 
 /**
  * Indicates that the fee attached to a transaction is lower than the validator's minimum gas price.
+ * @extends CosmosBroadcastError
  */
 export class InsufficientFeeError extends CosmosBroadcastError {}
 
@@ -102,7 +102,7 @@ export class InsufficientFeeError extends CosmosBroadcastError {}
 export class OutOfGasError extends CosmosBroadcastError {}
 
 /**
- * A memo that is longer than the ante handler accepts.
+ * Thrown when a memo is longer than the ante handler accepts.
  */
 export class MemoTooLongError extends ValueError {
   /**
@@ -117,7 +117,7 @@ export class MemoTooLongError extends ValueError {
 }
 
 /**
- * An lcd or rpc endpoint that can't be reached in time or replies with something other than json.
+ * Thrown when an lcd or rpc endpoint can't be reached in time or replies with something other than json.
  */
 export class CosmosNodeUnavailableError extends CosmosWalletError {
   /**
@@ -130,7 +130,7 @@ export class CosmosNodeUnavailableError extends CosmosWalletError {
     super(`The cosmos node at ${endpoint} is not reachable.`, options)
 
     /**
-     * The base url of the node that didn't answer, kept for logging.
+     * The endpoint.
      *
      * @type {string}
      */
@@ -146,7 +146,7 @@ export class ChainIdMismatchError extends CosmosWalletError {
   /**
    * Creates a chain-id mismatch error.
    *
-   * @param {string} expected - The chain id from the wallet configuration.
+   * @param {string} expected - The expected.
    * @param {string} actual - The chain id the node announced in its status response.
    */
   constructor (expected, actual) {
@@ -161,7 +161,7 @@ export class UnknownValidatorError extends CosmosWalletError {
   /**
    * Creates an unknown-validator error.
    *
-   * @param {string} operatorAddress - The 'cosmosvaloper1…' address that couldn't be found.
+   * @param {string} operatorAddress The 'cosmosvaloper1…' address that couldn't be found.
    */
   constructor (operatorAddress) {
     super(`No validator with operator address '${operatorAddress}' exists.`)
@@ -176,6 +176,7 @@ export class TransitiveRedelegationError extends CosmosWalletError {}
 /**
  * The account has hit the per-pair limit of concurrent unbonding entries (seven on the hub) and must wait for
  * one to mature.
+ * @extends CosmosWalletError
  */
 export class TooManyUnbondingEntriesError extends CosmosWalletError {}
 
@@ -186,7 +187,7 @@ export class UnsupportedDenomError extends ValueError {
   /**
    * Creates an unsupported-denomination error.
    *
-   * @param {string} denom - The denomination string the caller supplied.
+   * @param {string} denom - The denom.
    */
   constructor (denom) {
     super(`Denomination '${denom}' is not supported by this wallet.`)
@@ -201,7 +202,7 @@ export class AccountNotInitializedError extends CosmosWalletError {
   /**
    * Creates an account-not-initialized error.
    *
-   * @param {string} address - The bech32 address whose auth record is missing.
+   * @param {string} address: The bech32 address whose auth record is missing.
    */
   constructor (address) {
     super(`Account ${address} has no on-chain record yet; fund it before sending transactions.`)

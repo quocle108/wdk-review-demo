@@ -32,7 +32,7 @@ import { toUniversalAddress } from './addresses.js'
 /**
  * Criteria that narrow down the list of supported transfer routes; unset fields match any route.
  *
- * @typedef {Object} RouteFilter
+ * @typedef {object} RouteFilter
  * @property {WormholeChainId} [fromChain] - Only routes leaving this chain.
  * @property {WormholeChainId} [toChain] - Only routes arriving on this chain.
  * @property {'manual' | 'automatic'} [redeem] - Only routes with this redeem mode.
@@ -70,7 +70,7 @@ export function resolveRoute (fromChain, toChain, token, automatic = false) {
  * Estimates how long a route takes until the transfer can be redeemed.
  *
  * @param {MultiChainTransferRoute} route - The route to time.
- * @param {number} [blockTimeSeconds] - The average block time assumed for the source chain (default: 12).
+ * @param {number} [blockTimeSeconds=12] - The average block time assumed for the source chain.
  * @returns {number} The expected wait, in seconds.
  */
 export function estimateRouteSeconds (route, blockTimeSeconds = 12) {
@@ -96,7 +96,7 @@ export function viaHub (route, hubChain = 2) {
  *
  * @param {MultiChainTransferRoute[]} routes - The routes to filter.
  * @param {RouteFilter} [filter] - The criteria every returned route must meet.
- * @param {number} [limit] - The most routes returned (default: 20).
+ * @param {number} [limit] The most routes returned (default: 20).
  * @returns {MultiChainTransferRoute[]} The matching routes, in their original order.
  */
 export function filterRoutes (routes, filter = {}, limit = 20) {
@@ -120,7 +120,7 @@ export function isRoundTrip (path) {
 /**
  * Picks the quickest of several candidate paths.
  *
- * @param {MultiChainPath[]} paths - The candidate paths.
+ * @param {Array<MultiChainPath>} paths - The candidate paths.
  * @param {number} [maxHops] - Paths with more hops than this are ignored (default: 2).
  * @returns {MultiChainPath | undefined} The fastest eligible path, if any.
  */

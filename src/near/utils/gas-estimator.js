@@ -31,7 +31,7 @@ import { FeeLimitExceededError } from '../errors.js'
 /**
  * A gas estimate broken into its parts.
  *
- * @typedef {Object} GasEstimate
+ * @typedef {Object} InternalGasEstimate
  * @property {bigint} gas - The total gas the transaction is expected to burn.
  * @property {bigint} gasPrice - The gas price the estimate was made with.
  * @property {bigint} fee - The fee in yoctonear (gas multiplied by gas price).
@@ -52,7 +52,7 @@ export const DEFAULT_ACTION_COSTS = {
 /**
  * The limits an estimator refuses to go past.
  *
- * @typedef {Object} GasCeiling
+ * @typedef {object} GasCeiling
  * @property {bigint} maxGas - The most gas a single transaction may attach (300 tgas on mainnet).
  * @property {bigint} maxFee - The largest fee, in yoctonear, the estimator will return.
  */
@@ -69,7 +69,7 @@ export default class GasEstimator {
      * The node the estimator reads prices from.
      *
      * @protected
-     * @type {NearRpcClient}
+     * @type {Object}
      */
     this._client = client
 
@@ -85,9 +85,9 @@ export default class GasEstimator {
      * The action costs read from the runtime configuration of the node.
      *
      * @protected
-     * @type {ActionCostTable | undefined}
+     * @type {ActionCostTable | null}
      */
-    this._costs = undefined
+    this._costs = null
 
     /**
      * The gas price used for the last estimate, in yoctonear.
@@ -101,9 +101,9 @@ export default class GasEstimator {
      * The last estimate handed out, reused when the same transfer is quoted twice in a row.
      *
      * @protected
-     * @type {GasEstimate | undefined}
+     * @type {GasEstimate | null}
      */
-    this._lastEstimate = undefined
+    this._lastEstimate = null
   }
 
   /**
@@ -124,7 +124,7 @@ export default class GasEstimator {
    * Estimates the fee of a contract call with the given prepaid gas.
    *
    * @param {bigint} prepaidGas - The gas attached to the function call.
-   * @returns {Promise<GasEstimate>} The worst-case gas, gas price and fee of the call.
+   * @returns {Promise<{ gas: bigint, gasPrice: bigint, fee: bigint }>} The worst-case gas, gas price and fee of the call.
    * @throws {FeeLimitExceededError} If the fee would be larger than the configured maximum.
    */
   async estimateFunctionCall (prepaidGas) {
@@ -160,7 +160,6 @@ export default class GasEstimator {
     return this._costs
   }
 
-  /** @private */
   async _price (gas) {
     const { gas_price: gasPrice } = await this._client.call('gas_price', [null])
 

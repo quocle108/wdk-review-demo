@@ -37,7 +37,7 @@ import { HORIZON_MAX_PAGE_SIZE } from '../constants.js'
  * @property {string} id - The account's G-address.
  * @property {string} sequence - The current sequence number, as a decimal string.
  * @property {number} subentry_count - How many trustlines, offers, data entries and extra signers the account owns.
- * @property {HorizonBalanceLine[]} balances - One line per asset the account holds.
+ * @property {Array<HorizonBalanceLine>} balances - One line per asset the account holds.
  */
 
 /**
@@ -51,6 +51,7 @@ import { HORIZON_MAX_PAGE_SIZE } from '../constants.js'
 /**
  * The HTTP status codes after which a request is worth repeating.
  *
+ * @private
  * @internal
  * @type {number[]}
  */
@@ -63,11 +64,7 @@ const RETRYABLE_STATUSES = [429, 503, 504]
  */
 const INITIAL_BACKOFF_MS = 250
 
-/**
- * The media type Horizon uses for problem documents describing a failed request.
- *
- * @type {string}
- */
+/** @type {string} */
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json'
 
 /**
@@ -81,6 +78,7 @@ export const LATEST_LEDGER_HEADER = 'latest-ledger'
 /**
  * A minimal JSON-over-HTTP transport with retries. Subclasses add the endpoints of a specific service.
  *
+ * @extends EventEmitter
  * @interface
  */
 export class JsonHttpClient extends EventEmitter {
@@ -92,12 +90,7 @@ export class JsonHttpClient extends EventEmitter {
   constructor (baseUrl) {
     super()
 
-    /**
-     * The scheme and host every request path is resolved against.
-     *
-     * @protected
-     * @type {string}
-     */
+    /** @protected @type {string} */
     this._baseUrl = baseUrl.replace(/\/$/, '')
   }
 
@@ -137,6 +130,7 @@ export class JsonHttpClient extends EventEmitter {
  * The Horizon REST client used by the wallet accounts to read ledger state and submit envelopes.
  *
  * @see https://developers.stellar.org/docs/data/apis/horizon
+ * @extends JsonHttpClient
  */
 export default class HorizonClient extends JsonHttpClient {
   /**
@@ -157,7 +151,7 @@ export default class HorizonClient extends JsonHttpClient {
   /**
    * Fetches the fee statistics of the last few ledgers.
    *
-   * @returns {Promise<HorizonFeeStats>} The base fee and the percentile distribution of charged fees.
+   * @returns {Promise<{ last_ledger_base_fee: string, fee_charged: Record<string, string> }>} The base fee and the percentile distribution of charged fees.
    */
   async getFeeStats () {
     return await this._request('/fee_stats')
@@ -178,7 +172,7 @@ export default class HorizonClient extends JsonHttpClient {
    * Lists the payments involving an account, newest first.
    *
    * @param {string} accountId - The G-address whose payments are listed.
-   * @param {number} [limit] - How many records to return (default: 50).
+   * @param {number} [limit=50] - How many records to return.
    * @returns {Promise<unknown[]>} The raw payment operation records.
    */
   async getPayments (accountId, limit = 50) {
@@ -204,7 +198,7 @@ export default class HorizonClient extends JsonHttpClient {
   /**
    * Fetches a transaction by hash.
    *
-   * @param {string} hash - The hex hash of the transaction.
+   * @param {string} hash The hex hash of the transaction.
    * @returns {Promise<unknown>} The transaction record.
    */
   async getTransaction (hash) {
@@ -220,7 +214,7 @@ export class HorizonStreamClient extends HorizonClient {
    * Starts streaming the payments of an account.
    *
    * @param {string} accountId - The G-address to watch.
-   * @param {string} [cursor] - The paging token to resume from (default: 'now').
+   * @param {string} [cursor='now'] - The paging token to resume from.
    */
   watchPayments (accountId, cursor = 'now') {
     /** @private */
@@ -230,6 +224,7 @@ export class HorizonStreamClient extends HorizonClient {
 
   /**
    * Closes the event stream, if one is open.
+   * Docs: https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki
    */
   close () {
     this._source?.close()

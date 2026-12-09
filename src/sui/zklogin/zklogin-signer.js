@@ -33,7 +33,7 @@ import { ZkLoginSessionExpiredError } from '../errors.js'
 /**
  * A payload wrapped with the intent prefix that Sui prepends before hashing and signing.
  *
- * @typedef {Object} TypedDataIntent
+ * @typedef {object} TypedDataIntent
  * @property {TypedDataScope} scope - What kind of data the signature authorizes.
  * @property {Uint8Array} bytes - The raw payload that follows the three-byte intent prefix.
  */
@@ -49,7 +49,7 @@ import { ZkLoginSessionExpiredError } from '../errors.js'
 /**
  * The session material produced once an OpenID provider has issued a token.
  *
- * @typedef {Object} ZkLoginSession
+ * @typedef {Object} InternalZkLoginSession
  * @property {string} jwt - The id token issued by the OpenID provider for the user.
  * @property {string} userSalt - The salt that keeps the user's Sui address unlinkable to their provider identity.
  * @property {number} maxEpoch - The last epoch in which the ephemeral key may sign.
@@ -65,24 +65,21 @@ export default class ZkLoginSigner {
    *
    * @param {ZkLoginSession} session - The token, salt, epoch limit and proof that back the ephemeral key.
    * @param {Uint8Array} ephemeralSecretKey - The 32-byte secret key of the short-lived ed25519 key pair.
-   * @param {string} [keyClaimName] - The token claim used to derive the address seed (default: 'sub').
+   * @param {string | undefined} keyClaimName - The token claim used to derive the address seed (default: 'sub').
    */
   constructor (session, ephemeralSecretKey, keyClaimName = 'sub') {
     /** @private */
     this._session = session
 
     /** @private */
+
     this._ephemeral = Ed25519Keypair.fromSecretKey(ephemeralSecretKey)
 
     /** @private */
     this._keyClaimName = keyClaimName
   }
 
-  /**
-   * The Sui address that the token and salt resolve to.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   get address () {
     return jwtToAddress(this._session.jwt, this._session.userSalt)
   }
@@ -104,8 +101,7 @@ export default class ZkLoginSigner {
    * @param {TypedDataIntent} intent - The scoped payload to authorize.
    * @param {number} currentEpoch - The epoch reported by the full node right before signing.
    * @returns {Promise<TypedDataSignature>} The serialized zkLogin signature and the intent it covers.
-   * @throws {ZkLoginSessionExpiredError} If the current epoch is past the session's maximum epoch.
-   * @throws {TypeError} If the intent is scoped to a checkpoint summary.
+   * @throws {ZkLoginSessionExpiredError} If the current epoch is past the session's maximum epoch, or the intent is scoped to a checkpoint summary.
    */
   async signIntent (intent, currentEpoch) {
     if (intent.scope === 'CheckpointSummary') {
@@ -144,7 +140,7 @@ export default class ZkLoginSigner {
   /**
    * Builds the bytes that would be signed for an intent, without signing them.
    *
-   * @param {TypedDataIntent} intent - The scoped payload to prefix.
+   * @param {Object} intent - The scoped payload to prefix.
    * @returns {Uint8Array} The intent prefix followed by the payload.
    */
   previewSigningBytes (intent) {
@@ -169,7 +165,7 @@ export default class ZkLoginSigner {
    *
    * @param {string} text - The message shown to the user before they approve it.
    * @param {number} currentEpoch - The epoch reported by the full node right before signing.
-   * @returns {Promise<TypedDataSignature>} The zkLogin signature over the scoped message.
+   * @returns {Promise<{ signature: string, intent: TypedDataIntent }>} The zkLogin signature over the scoped message.
    */
   async signPersonalMessage (text, currentEpoch) {
     return await this.signIntent(this.buildIntent(new TextEncoder().encode(text), 'PersonalMessage'), currentEpoch)
@@ -187,7 +183,7 @@ export default class ZkLoginSigner {
   }
 
   /**
-   * Forgets the ephemeral key so that it can no longer sign.
+   * Forgets the ephemeral key so that it can no longer sign (see [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)).
    */
   dispose () {
     this._ephemeral = undefined

@@ -25,7 +25,7 @@
 /**
  * The comptroller functions that manage which markets count as collateral.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const COMPTROLLER_MEMBERSHIP_ABI = [
   'function enterMarkets(address[] cTokens) returns (uint256[])',
@@ -53,7 +53,7 @@ export const COMPTROLLER_RISK_ABI = [
 /**
  * The guardian pause flags. When one is set, the matching action reverts for every user.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const COMPTROLLER_PAUSE_ABI = [
   'function mintGuardianPaused(address cToken) view returns (bool)',
@@ -78,7 +78,7 @@ export const COMPTROLLER_REWARDS_ABI = [
 /**
  * The complete comptroller abi the module uses.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const COMPTROLLER_ABI = [
   ...COMPTROLLER_MEMBERSHIP_ABI,
@@ -104,7 +104,7 @@ export const COMPTROLLER_FUNCTIONS = Object.freeze({
 /**
  * The abi of the open price feed oracle that compound v2 reads underlying prices from.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const PRICE_ORACLE_ABI = [
   'function getUnderlyingPrice(address cToken) view returns (uint256)',
@@ -123,7 +123,7 @@ export const CHAINLINK_AGGREGATOR_ABI = [
 
 /**
  * Gas limit used for enterMarkets with a single market. The cost grows with the number of markets the
- * account already belongs to, so the module scales this per extra market.
+ * account already belongs to, so the module scales this per extra market. See https://ethereum.org/en/developers/docs/apis/json-rpc/ for details.
  *
  * @type {bigint}
  */

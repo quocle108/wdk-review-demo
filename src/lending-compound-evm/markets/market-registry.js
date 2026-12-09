@@ -25,7 +25,7 @@ import { MarketNotListedError, MarketPausedError } from '../errors.js'
 /**
  * The balance sheet of a cToken market read at a single block.
  *
- * @typedef {Object} MarketSnapshot
+ * @typedef {Object} InternalMarketSnapshot
  * @property {bigint} cash - The underlying the market holds and can lend out.
  * @property {bigint} totalBorrows - The underlying currently borrowed from the market.
  * @property {bigint} totalReserves - The underlying set aside for the protocol.
@@ -44,6 +44,7 @@ import { MarketNotListedError, MarketPausedError } from '../errors.js'
 /**
  * How long, in milliseconds, the registry trusts its list of markets before asking the comptroller again.
  *
+ * @private
  * @type {number}
  */
 const MARKET_LIST_TTL_MS = 10 * 60 * 1_000
@@ -56,7 +57,7 @@ const MARKET_LIST_TTL_MS = 10 * 60 * 1_000
 export const UNCAPPED = 0n
 
 /**
- * A single compound market. It wraps the cToken contract and the risk parameters the comptroller holds for it.
+ * A single compound market. It wraps the cToken contract and the risk parameters the comptroller holds for it (see [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337)).
  */
 export class Market {
   /**
@@ -68,7 +69,7 @@ export class Market {
    */
   constructor (address, underlying, comptroller) {
     /**
-     * The cToken address of the market.
+     * The address.
      *
      * @type {string}
      */
@@ -85,7 +86,7 @@ export class Market {
      * The comptroller that holds the market's risk parameters.
      *
      * @protected
-     * @type {Contract}
+     * @type {Object}
      */
     this._comptroller = comptroller
   }
@@ -103,7 +104,7 @@ export class Market {
   /**
    * Reads the market's cash, borrows, reserves and exchange rate.
    *
-   * @returns {Promise<MarketSnapshot>} The balances of the market at the latest block.
+   * @returns {Promise<{ cash: bigint, totalBorrows: bigint, totalReserves: bigint, exchangeRate: bigint }>} The balances of the market at the latest block.
    */
   async getSnapshot () {
     const ctoken = new Contract(this.address, this._abi(), this._comptroller.runner)
@@ -131,7 +132,7 @@ export class Market {
   /**
    * Converts an account's remaining liquidity into an amount of this market's underlying.
    *
-   * @param {CompoundAccountData} data - The account position, as returned by the comptroller.
+   * @param {import('../compound-protocol-evm.js').CompoundAccountData} data - The account position, as returned by the comptroller.
    * @returns {Promise<bigint>} The largest borrow of this underlying the comptroller would allow.
    * @throws {MarketPausedError} If borrowing is paused on the market.
    */
@@ -154,6 +155,7 @@ export class Erc20Market extends Market {}
 /**
  * The native-asset market. Its underlying isn't a token, so supply and repay send value with the call and the
  * abi lacks the 'underlying' function.
+ * @extends {Market}
  */
 export class NativeMarket extends Market {
   /**
@@ -169,7 +171,6 @@ export class NativeMarket extends Market {
    * The abi of the payable cEther contract.
    *
    * @protected
-   * @returns {string[]} The cEther abi fragments.
    */
   _abi () {
     return CETHER_ABI
@@ -184,7 +185,7 @@ export class MarketRegistry extends Map {
   /**
    * Creates a registry for a comptroller.
    *
-   * @param {Contract} comptroller - The comptroller whose markets are indexed.
+   * @param {Object} comptroller - The comptroller whose markets are indexed.
    */
   constructor (comptroller) {
     super()
@@ -193,6 +194,7 @@ export class MarketRegistry extends Map {
     this._comptroller = comptroller
 
     /** @private */
+
     this._loadedAt = 0
   }
 
@@ -217,7 +219,6 @@ export class MarketRegistry extends Map {
     return market
   }
 
-  /** @private */
   async _load () {
     this.clear()
 

@@ -23,8 +23,6 @@
  */
 
 /**
- * A 32-byte address in wormhole's universal format, left padded for 20-byte evm addresses.
- *
  * @typedef {string} UniversalAddress
  */
 
@@ -45,7 +43,7 @@
  *
  * @typedef {Object} OnChainMessageId
  * @property {WormholeChainId} emitterChain - The chain that emitted the message.
- * @property {UniversalAddress} emitterAddress - The contract that emitted the message.
+ * @property {Object} emitterAddress - The contract that emitted the message.
  * @property {bigint} sequence - The emitter's sequence number for the message.
  */
 
@@ -65,7 +63,7 @@
  * @typedef {Object} MultiChainTransferResult
  * @property {string} hash - The hash of the source chain transaction.
  * @property {bigint} fee - The fee paid on the source chain.
- * @property {OnChainMessageId} messageId - The wormhole message that carries the transfer.
+ * @property {OnChainMessageId} messageId - The message's id.
  * @property {MultiChainTransferRoute} route - The route that was used.
  */
 
@@ -83,7 +81,7 @@
 /**
  * The attestation of a token's metadata, needed before it can be bridged as a wrapped asset.
  *
- * @typedef {Object} OnChainAssetMeta
+ * @typedef {Object} TmpOnChainAssetMeta
  * @property {UniversalAddress} tokenAddress - The original token.
  * @property {WormholeChainId} tokenChain - The chain where the original token lives.
  * @property {number} decimals - The decimals of the original token.

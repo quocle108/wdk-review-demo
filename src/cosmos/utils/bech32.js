@@ -23,7 +23,7 @@ import { InvalidBech32AddressError } from '../errors.js'
 /**
  * A bech32 string split into its human-readable part and raw payload.
  *
- * @typedef {Object} DecodedBech32
+ * @typedef {Object} InternalDecodedBech32
  * @property {string} prefix - The human-readable part before the '1' separator.
  * @property {Uint8Array} data - The payload bytes, converted back from 5-bit words.
  */
@@ -36,11 +36,7 @@ import { InvalidBech32AddressError } from '../errors.js'
  */
 export const BECH32_MAX_LENGTH = 1_023
 
-/**
- * Byte length of an account address derived from a secp256k1 public key (ripemd160 of sha256).
- *
- * @type {number}
- */
+/** @type {number} */
 export const ACCOUNT_ADDRESS_LENGTH = 20
 
 /**
@@ -54,6 +50,7 @@ export const MODULE_ADDRESS_LENGTH = 32
  * The suffix the staking module adds to a chain prefix to form validator operator addresses.
  *
  * @type {string}
+ * @private
  */
 const VALOPER_SUFFIX = 'valoper'
 
@@ -66,7 +63,7 @@ const VALOPER_SUFFIX = 'valoper'
 export const DERIVED_PREFIX_SUFFIXES = ['pub', VALOPER_SUFFIX, 'valoperpub', 'valcons', 'valconspub']
 
 /**
- * Converts between raw bytes and bech32 strings. The base codec is chain-agnostic; subclasses pin a prefix.
+ * Converts between raw bytes and bech32 strings. The base codec is chain-agnostic; subclasses pin a prefix (see [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337)).
  */
 export class Bech32Codec {
   /**
@@ -76,8 +73,6 @@ export class Bech32Codec {
    */
   constructor (prefix) {
     /**
-     * The human-readable part this codec writes and expects.
-     *
      * @protected
      * @type {string}
      */
@@ -99,8 +94,7 @@ export class Bech32Codec {
    *
    * @param {string} value - The encoded address.
    * @returns {Uint8Array} The payload bytes.
-   * @throws {InvalidBech32AddressError} If the string is not valid bech32.
-   * @throws {InvalidBech32AddressError} If the string carries a prefix other than the codec's.
+   * @throws {InvalidBech32AddressError} If the string is not valid bech32, or the string carries a prefix other than the codec's.
    */
   decode (value) {
     const { prefix, data } = decodeBech32(value)
@@ -120,7 +114,7 @@ export class AccountAddressCodec extends Bech32Codec {
   /**
    * Derives the address of a secp256k1 public key.
    *
-   * @param {Uint8Array} publicKey - The 33-byte compressed public key.
+   * @param {Uint8Array} publicKey - The public key.
    * @returns {string} The bech32 account address that owns the key.
    */
   fromPublicKey (publicKey) {
@@ -136,7 +130,7 @@ export class ValidatorAddressCodec extends Bech32Codec {
   /**
    * Creates a validator codec from the chain's base prefix.
    *
-   * @param {string} basePrefix - The account prefix of the chain, such as 'osmo'.
+   * @param {string} basePrefix The account prefix of the chain, such as 'osmo'.
    */
   constructor (basePrefix) {
     super(basePrefix + VALOPER_SUFFIX)
@@ -148,7 +142,7 @@ export class ValidatorAddressCodec extends Bech32Codec {
   /**
    * Converts a validator operator address into the address of the account that operates it.
    *
-   * @param {string} valoper - The operator address.
+   * @param {string} valoper
    * @returns {string} The self-delegation account address of the validator.
    */
   toAccountAddress (valoper) {
@@ -177,7 +171,7 @@ export function decodeBech32 (value) {
 /**
  * Tells whether a payload has the length of a user account or a module account.
  *
- * @param {Uint8Array} data - The decoded payload.
+ * @param {Uint8Array} data The decoded payload.
  * @returns {boolean} True if the payload could be an address.
  */
 export function hasAddressLength (data) {

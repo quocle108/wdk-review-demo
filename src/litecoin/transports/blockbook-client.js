@@ -32,7 +32,7 @@ import { BroadcastRejectedError, DoubleSpendError, ElectrumConnectionError, FeeT
 /**
  * The indexing progress blockbook reports on its status route.
  *
- * @typedef {Object} BlockbookStatus
+ * @typedef {object} BlockbookStatus
  * @property {number} bestHeight - The height of the best block blockbook has indexed.
  * @property {boolean} inSync - Whether blockbook has caught up with its backend node.
  */
@@ -47,6 +47,7 @@ const API_PREFIX = '/api/v2'
 /**
  * Default per-request timeout for blockbook calls.
  *
+ * @private
  * @type {number}
  */
 const DEFAULT_BLOCKBOOK_TIMEOUT_MS = 10_000
@@ -65,7 +66,7 @@ const REJECT_REASON_CLASSES = [
 ]
 
 /**
- * The how-many-blocks-behind threshold past which a blockbook instance is treated as stale.
+ * The how-many-blocks-behind threshold past which a blockbook instance is treated as stale. See [WDK docs](https://docs.wallet.tether.io/sdk/get-started).
  *
  * @type {number}
  */
@@ -81,7 +82,7 @@ export default class BlockbookClient extends IElectrumClient {
   /**
    * Creates a blockbook client.
    *
-   * @param {BlockbookConfig} config - The instance url and request options.
+   * @param {{ url: string, apiKey?: string, timeoutMs?: number }} config - The instance url and request options.
    */
   constructor (config) {
     super()
@@ -99,7 +100,7 @@ export default class BlockbookClient extends IElectrumClient {
    * Lists the unspent outputs of an address or xpub.
    *
    * @param {string} descriptor - The address or extended public key to query.
-   * @returns {Promise<ElectrumUnspent[]>} The unspent outputs, in electrum's shape.
+   * @returns {Promise<import('./electrum-client.js').ElectrumUnspent[]>} The unspent outputs, in electrum's shape.
    */
   async listUnspent (descriptor) {
     const rows = await this._get(`/utxo/${descriptor}`)
@@ -122,7 +123,7 @@ export default class BlockbookClient extends IElectrumClient {
   /**
    * Broadcasts a raw transaction.
    *
-   * @param {string} rawTx - The serialized transaction, hex encoded.
+   * @param {string} rawTx - The raw tx.
    * @returns {Promise<string>} The id of the accepted transaction.
    * @throws {BroadcastRejectedError} If the backend node refuses the transaction.
    */
@@ -154,7 +155,6 @@ export default class BlockbookClient extends IElectrumClient {
    * Performs a GET against the blockbook api.
    *
    * @protected
-   * @param {string} route - The route, relative to the api prefix.
    * @returns {Promise<unknown>} The decoded json body.
    * @throws {ElectrumConnectionError} If the request fails before a response arrives.
    */
@@ -181,7 +181,7 @@ export class SyncCheckedBlockbookClient extends BlockbookClient {
    * Lists unspent outputs after checking that the indexer is in sync.
    *
    * @param {string} descriptor - The address or extended public key to query.
-   * @returns {Promise<ElectrumUnspent[]>} The unspent outputs, in electrum's shape.
+   * @returns {Promise<Array<ElectrumUnspent>>} The unspent outputs, in electrum's shape.
    * @throws {ElectrumConnectionError} If the indexer reports that it's still syncing.
    */
   async listUnspent (descriptor) {
@@ -205,7 +205,6 @@ export class HostedBlockbookClient extends BlockbookClient {
    *
    * @protected
    * @param {string} route - The route, relative to the api prefix.
-   * @returns {Promise<unknown>} The decoded json body.
    */
   async _get (route) {
     const separator = route.includes('?') ? '&' : '?'

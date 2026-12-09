@@ -25,7 +25,7 @@ import { JupiterApiError } from '../errors.js'
  * @typedef {Object} JupiterApiConfig
  * @property {string} [baseUrl] - The root of the jupiter swap api; the free public endpoint is used when omitted.
  * @property {string} [apiKey] - The api key sent in the `x-api-key` header for paid tiers.
- * @property {number} [timeout] - The request timeout in milliseconds (default: 10000).
+ * @property {number} [timeout=10000] - The request timeout in milliseconds.
  */
 
 /**
@@ -40,7 +40,7 @@ import { JupiterApiError } from '../errors.js'
 /**
  * The response headers that describe the api quota.
  *
- * @typedef {Object} ApiQuota
+ * @typedef {Object} TmpApiQuota
  * @property {number} remaining - The requests left in the current window.
  * @property {number} limit - The requests allowed per window.
  */
@@ -60,7 +60,7 @@ export default class JupiterApiClient {
   /**
    * Creates a client for the jupiter swap api.
    *
-   * @param {JupiterApiConfig} [config] - The endpoint, api key and timeout.
+   * @param {JupiterApiConfig | undefined} config - The endpoint, api key and timeout.
    */
   constructor (config = {}) {
     /**
@@ -75,7 +75,7 @@ export default class JupiterApiClient {
      * The build options for swap transactions.
      *
      * @protected
-     * @type {SwapBuildOptions}
+     * @type {Object}
      */
     this._buildOptions = SWAP_BUILD_OPTIONS
 
@@ -91,9 +91,9 @@ export default class JupiterApiClient {
      * The time of the last successful response, in milliseconds since the epoch.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._lastResponseAt = undefined
+    this._lastResponseAt = null
 
     /**
      * The deserializer for versioned transactions, loaded on the first build.
@@ -108,7 +108,7 @@ export default class JupiterApiClient {
    * Sends a get request to the api.
    *
    * @param {string} path - The endpoint path, starting with a slash.
-   * @param {Record<string, string>} query - The query string parameters.
+   * @param {{ [key: string]: string }} query - The query string parameters.
    * @returns {Promise<any>} The decoded json body.
    * @throws {JupiterApiError} If the api answers with an error status.
    */
@@ -143,7 +143,7 @@ export default class JupiterApiClient {
   /**
    * Returns the quota reported by the last response.
    *
-   * @returns {ApiQuota | undefined} The remaining and total requests, or undefined if the api sent no quota headers.
+   * @returns {ApiQuota | undefined}
    */
   getQuota () {
     return this._quota

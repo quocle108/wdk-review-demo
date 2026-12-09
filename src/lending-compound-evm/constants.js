@@ -17,7 +17,7 @@
 /**
  * The contract addresses of one compound v2 deployment.
  *
- * @typedef {Object} CompoundDeployment
+ * @typedef {Object} InternalCompoundDeployment
  * @property {string} comptroller - The address of the comptroller (unitroller proxy).
  * @property {string} priceOracle - The address of the price oracle the comptroller uses.
  * @property {string} compToken - The address of the governance token paid out as rewards.
@@ -36,6 +36,7 @@
 
 /**
  * The chain id of ethereum mainnet.
+ * Docs: https://ethereum.org/en/developers/docs/apis/json-rpc/
  *
  * @type {number}
  */
@@ -53,6 +54,7 @@ export const SEPOLIA_CHAIN_ID = 11_155_111
  *
  * @type {Readonly<Record<number, CompoundDeployment>>}
  */
+
 export const DEPLOYMENTS = Object.freeze({
   [ETHEREUM_CHAIN_ID]: {
     comptroller: '0x3d9819210A31b4961b30EF54bE2aeD79B9c9Cd3B',
@@ -70,8 +72,6 @@ export const DEPLOYMENTS = Object.freeze({
 export const EXP_SCALE = 10n ** 18n
 
 /**
- * Half of {@link EXP_SCALE}, used to round products to the nearest unit instead of truncating.
- *
  * @internal
  * @type {bigint}
  */
@@ -89,6 +89,7 @@ export const BLOCKS_PER_YEAR = 2_628_000
  *
  * @type {number}
  */
+
 export const CTOKEN_DECIMALS = 8
 
 /**
@@ -102,6 +103,7 @@ export const GAS_BUFFERS = Object.freeze({ supply: 25_000n, borrow: 60_000n, rep
 /**
  * The amount passed to repayBorrow to repay the whole outstanding balance, including interest accrued in the
  * same block.
+ * Docs: https://solana.com/docs/core/fees
  *
  * @type {bigint}
  */
@@ -115,11 +117,7 @@ export const REPAY_MAX = 2n ** 256n - 1n
  */
 export const MAX_BORROW_UTILIZATION = 0.95
 
-/**
- * The oldest oracle update, in seconds, the module trusts before it refuses to quote.
- *
- * @type {number}
- */
+/** @type {number} */
 export const MAX_PRICE_AGE_SECONDS = 3_600
 
 /**
@@ -154,6 +152,7 @@ export const COMPTROLLER_ERROR_LABELS = [
  *
  * @type {number}
  */
+
 export const NO_ERROR = 0
 
 /**
@@ -166,7 +165,7 @@ export const NO_ERROR = 0
 export const CETH_ADDRESS = '0x4Ddc2D193948926D02f9B1fE9e1daa0718270ED5'
 
 /**
- * The sentinel the module uses for the native asset wherever a token address is expected.
+ * The sentinel the module uses for the native asset wherever a token address is expected. See [TON docs](https://docs.ton.org/develop/smart-contracts/fees).
  *
  * @type {string}
  */

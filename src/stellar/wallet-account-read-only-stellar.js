@@ -29,7 +29,7 @@ import { AccountNotFoundError } from './errors.js'
 /**
  * Network selection and spending limits shared by read-only and signing Stellar accounts.
  *
- * @typedef {Object} StellarWalletConfig
+ * @typedef {Object} ResolvedStellarWalletConfig
  * @property {string} [network] - The short name of a preset network, such as 'testnet' or 'mainnet'.
  * @property {string} [horizonUrl] - A Horizon endpoint that overrides the one from the preset.
  * @property {number | bigint} [transferMaxFee] - The highest total fee, in stroops, that a transfer may pay.
@@ -47,6 +47,7 @@ import { AccountNotFoundError } from './errors.js'
 /**
  * The number of base reserves that every account locks before it owns any subentry.
  *
+ * @private
  * @type {bigint}
  */
 const ACCOUNT_BASE_ENTRIES = 2n
@@ -62,6 +63,7 @@ export const FALLBACK_NETWORK = 'mainnet'
 /**
  * A read-only view of a Stellar account. It can query balances, trustlines and transaction status from Horizon,
  * but it holds no secret key and cannot sign.
+ * @extends {WalletAccountReadOnly}
  */
 export class WalletAccountReadOnlyStellar extends WalletAccountReadOnly {
   /**
@@ -75,12 +77,7 @@ export class WalletAccountReadOnlyStellar extends WalletAccountReadOnly {
 
     const preset = NETWORK_PRESETS[config.network ?? FALLBACK_NETWORK]
 
-    /**
-     * The wallet's configuration, as passed to the constructor.
-     *
-     * @protected
-     * @type {StellarWalletConfig}
-     */
+    /** @protected @type {StellarWalletConfig} */
     this._config = config
 
     /** @private */
@@ -88,8 +85,6 @@ export class WalletAccountReadOnlyStellar extends WalletAccountReadOnly {
   }
 
   /**
-   * Returns the account's native balance in stroops.
-   *
    * @returns {Promise<bigint>} The lumen balance in stroops, including the part locked by the reserve.
    */
   async getBalance () {
@@ -116,7 +111,7 @@ export class WalletAccountReadOnlyStellar extends WalletAccountReadOnly {
   /**
    * Splits the native balance into the reserved part and the part that can be sent.
    *
-   * @returns {Promise<SpendableBalance>} The total, locked and spendable stroop amounts.
+   * @returns {Promise<{ total: bigint, locked: bigint, spendable: bigint }>} The total, locked and spendable stroop amounts.
    */
   async getSpendableBalance () {
     const record = await this._loadAccount()
@@ -144,7 +139,7 @@ export class WalletAccountReadOnlyStellar extends WalletAccountReadOnly {
    * Fetches the ledger result of a submitted transaction.
    *
    * @param {string} hash - The hex hash of the transaction.
-   * @returns {Promise<TransactionResult | null>} The transaction result, or null if Horizon has not seen it yet.
+   * @returns {Promise<import("@tetherto/wdk-wallet").TransactionResult | null>} The transaction result, or null if Horizon has not seen it yet.
    */
   async getTransactionReceipt (hash) {
     return await this._horizon.getTransaction(hash)
@@ -171,6 +166,7 @@ export class WalletAccountReadOnlyStellar extends WalletAccountReadOnly {
 /**
  * Converts a decimal amount string from Horizon into an integer count of the smallest unit.
  *
+ * @private
  * @param {string} amount - The decimal amount with up to seven fractional digits.
  * @returns {bigint} The amount scaled by ten million.
  */

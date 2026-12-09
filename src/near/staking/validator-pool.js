@@ -21,7 +21,7 @@ import { ValidatorNotActiveError } from '../errors.js'
 /**
  * The fee a staking pool takes from rewards, as a fraction.
  *
- * @typedef {Object} PoolRewardFee
+ * @typedef {object} PoolRewardFee
  * @property {number} numerator - The numerator of the fee fraction.
  * @property {number} denominator - The denominator of the fee fraction.
  */
@@ -38,7 +38,7 @@ import { ValidatorNotActiveError } from '../errors.js'
 /**
  * The validator set entry of a pool for the current epoch.
  *
- * @typedef {Object} ValidatorSeat
+ * @typedef {Object} InternalValidatorSeat
  * @property {string} accountId - The account of the validator.
  * @property {bigint} stake - The total stake backing the validator.
  * @property {number} expectedBlocks - The number of blocks the validator should produce in the epoch.
@@ -57,7 +57,7 @@ import { ValidatorNotActiveError } from '../errors.js'
 /**
  * The fee assumed for a pool when the contract does not answer `get_reward_fee_fraction`.
  *
- * @type {PoolRewardFee}
+ * @type {{ numerator: number, denominator: number }}
  */
 const FALLBACK_REWARD_FEE = { numerator: 10, denominator: 100 }
 
@@ -73,7 +73,7 @@ export default class ValidatorPool {
      * The rpc client of the pool.
      *
      * @protected
-     * @type {NearRpcClient}
+     * @type {Object}
      */
     this._client = client
 
@@ -89,9 +89,9 @@ export default class ValidatorPool {
      * The reward fee of the pool; it changes rarely, so it is read once per instance.
      *
      * @protected
-     * @type {PoolRewardFee | undefined}
+     * @type {PoolRewardFee | null}
      */
-    this._rewardFee = undefined
+    this._rewardFee = null
 
     /**
      * The seat of the pool in the current validator set.
@@ -105,9 +105,9 @@ export default class ValidatorPool {
      * The epoch the seat was read for; when the chain moves to a new epoch the seat is read again.
      *
      * @protected
-     * @type {EpochWindow | undefined}
+     * @type {EpochWindow | null}
      */
-    this._epoch = undefined
+    this._epoch = null
 
     /**
      * The total stake of the pool, in yoctonear, from the last `get_total_staked_balance` call.
@@ -121,9 +121,9 @@ export default class ValidatorPool {
      * Whether the pool owner has paused staking, from the last `is_staking_paused` call.
      *
      * @protected
-     * @type {boolean | undefined}
+     * @type {boolean | null}
      */
-    this._paused = undefined
+    this._paused = null
   }
 
   /**
@@ -149,7 +149,7 @@ export default class ValidatorPool {
    * Returns how much an account has staked and unstaked with the pool.
    *
    * @param {string} accountId - The delegator.
-   * @returns {Promise<PoolDelegation>} The staked and pending amounts of the delegator.
+   * @returns {Promise<{ staked: bigint, unstaked: bigint, canWithdraw: boolean }>} The staked and pending amounts of the delegator.
    */
   async getDelegation (accountId) {
     const raw = await this._view('get_account', { account_id: accountId })
@@ -194,7 +194,7 @@ export default class ValidatorPool {
   /**
    * Returns the total stake of the pool.
    *
-   * @returns {Promise<bigint>} The yoctonear staked by every delegator together.
+   * @returns {Promise<bigint>}
    */
   async getTotalStaked () {
     this._totalStaked ??= BigInt(await this._view('get_total_staked_balance', {}))
@@ -213,7 +213,6 @@ export default class ValidatorPool {
     return this._paused
   }
 
-  /** @private */
   async _view (methodName, args) {
     const result = await this._client.query({
       request_type: 'call_function',

@@ -30,8 +30,6 @@ export const CTOKEN_WRITE_ABI = [
 ]
 
 /**
- * The read-only cToken functions used to compute balances and rates.
- *
  * @type {string[]}
  */
 export const CTOKEN_VIEW_ABI = [
@@ -67,7 +65,7 @@ export const CTOKEN_EVENTS_ABI = [
 /**
  * The full cToken interface the module needs, merged from the write, view and event fragments.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const CTOKEN_ABI = [...CTOKEN_WRITE_ABI, ...CTOKEN_VIEW_ABI, ...CTOKEN_EVENTS_ABI]
 
@@ -86,7 +84,7 @@ export const CETHER_ABI = [
 /**
  * The erc-20 subset needed to check and grant allowances to a cToken.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const ERC20_ABI = [
   'function decimals() view returns (uint8)',
@@ -108,7 +106,7 @@ export const FAILURE_EVENT_TOPIC = '0x45b96fe442630264581b197e84bbada861235052c5
 /**
  * The CompoundLens helpers used to read every market's metadata in one call.
  *
- * @type {string[]}
+ * @type {Array<string>}
  */
 export const COMPOUND_LENS_ABI = [
   'function cTokenMetadataAll(address[] cTokens) returns (tuple(address cToken, uint256 exchangeRateCurrent, uint256 supplyRatePerBlock, uint256 borrowRatePerBlock, uint256 reserveFactorMantissa, uint256 totalBorrows, uint256 totalReserves, uint256 totalSupply, uint256 totalCash, bool isListed, uint256 collateralFactorMantissa, address underlyingAssetAddress, uint256 cTokenDecimals, uint256 underlyingDecimals)[])',
@@ -130,4 +128,5 @@ export const CTOKEN_MUTATING_FUNCTIONS = new Set(['mint', 'redeem', 'redeemUnder
  *
  * @type {bigint}
  */
+
 export const LENS_CALL_GAS_LIMIT = 30_000_000n

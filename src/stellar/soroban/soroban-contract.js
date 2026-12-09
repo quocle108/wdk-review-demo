@@ -36,7 +36,7 @@ import { DEFAULT_BASE_FEE, DEFAULT_TIMEOUT_SECONDS } from '../constants.js'
 /**
  * Identifies a deployed Soroban contract and the network its invocations are signed for.
  *
- * @typedef {Object} SorobanContractOptions
+ * @typedef {Object} ResolvedSorobanContractOptions
  * @property {string} contractId - The C-address of the deployed contract.
  * @property {string} networkPassphrase - The passphrase of the network the contract lives on.
  */
@@ -49,9 +49,6 @@ import { DEFAULT_BASE_FEE, DEFAULT_TIMEOUT_SECONDS } from '../constants.js'
 const JSON_RPC_VERSION = '2.0'
 
 /**
- * The extra margin applied to the simulated resource fee, as a fraction, so that small ledger changes between
- * simulation and submission do not make the transaction fail.
- *
  * @type {number}
  */
 export const RESOURCE_FEE_MARGIN = 0.15
@@ -65,7 +62,7 @@ export const RESOURCE_FEE_MARGIN = 0.15
 export const MIN_PERSISTENT_TTL = 120_960
 
 /**
- * The function names every SEP-41 token contract exports, used to recognise token contracts.
+ * The function names every SEP-41 token contract exports, used to recognise token contracts. See [Safe docs](https://docs.safe.global/sdk/protocol-kit).
  *
  * @type {readonly string[]}
  */
@@ -80,8 +77,7 @@ export class SorobanRpcClient extends JsonHttpClient {
    *
    * @param {string} envelope - The base64 XDR of the unsigned transaction.
    * @returns {Promise<SimulationOutcome>} The simulated return value, resource fee and footprint.
-   * @throws {SimulationFailedError} If the contract traps during the simulated invocation.
-   * @throws {SimulationFailedError} If the arguments do not match the contract spec.
+   * @throws {SimulationFailedError} If the contract traps during the simulated invocation, or the arguments do not match the contract spec.
    */
   async simulate (envelope) {
     const result = await this._call('simulateTransaction', { transaction: envelope })
@@ -117,6 +113,7 @@ export class SorobanRpcClient extends JsonHttpClient {
 /**
  * A handle on one deployed Soroban contract. It builds, simulates and prepares invocations of the contract's
  * functions; signing and submission are left to the wallet account.
+ * @extends {Contract}
  */
 export class SorobanContract extends Contract {
   /**
@@ -128,12 +125,7 @@ export class SorobanContract extends Contract {
   constructor (options, rpc) {
     super(options.contractId)
 
-    /**
-     * The passphrase of the network the contract lives on.
-     *
-     * @protected
-     * @type {string}
-     */
+    /** @protected @type {string} */
     this._networkPassphrase = options.networkPassphrase
 
     /** @private */
@@ -143,7 +135,7 @@ export class SorobanContract extends Contract {
   /**
    * Builds and simulates an invocation, returning a transaction ready to be signed.
    *
-   * @param {StellarAccount} source - The account that pays for and authorises the invocation.
+   * @param {Object} source - The account that pays for and authorises the invocation.
    * @param {string} method - The contract function to call.
    * @param {...unknown} args - The function arguments, converted to ScVal with their natural types.
    * @returns {Promise<string>} The base64 XDR of the prepared transaction, with footprint and resource fee set.
@@ -186,6 +178,7 @@ export class SorobanContract extends Contract {
 
 /**
  * A SEP-41 token contract, exposing typed helpers for its balance and transfer functions.
+ * @extends SorobanContract
  */
 export class TokenContract extends SorobanContract {
   /**
@@ -202,7 +195,7 @@ export class TokenContract extends SorobanContract {
   /**
    * Prepares a token transfer.
    *
-   * @param {StellarAccount} source - The account that owns the tokens and signs the invocation.
+   * @param {Object} source - The account that owns the tokens and signs the invocation.
    * @param {string} to - The recipient G- or C-address.
    * @param {bigint} amount - The amount in the token's smallest unit.
    * @returns {Promise<string>} The base64 XDR of the prepared transfer transaction.
@@ -220,7 +213,7 @@ export default class StellarAssetContract extends TokenContract {
   /**
    * Reads the classic asset this contract wraps.
    *
-   * @param {StellarAccount} source - Any existing account, used only for simulation.
+   * @param {Object} source - Any existing account, used only for simulation.
    * @returns {Promise<string>} The wrapped asset in `CODE:ISSUER` form, or 'native' for lumens.
    */
   async underlyingAsset (source) {

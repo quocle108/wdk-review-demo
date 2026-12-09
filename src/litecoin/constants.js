@@ -28,7 +28,7 @@
 /**
  * Dust thresholds by script type.
  *
- * @typedef {Object} LitecoinDustLimits
+ * @typedef {object} LitecoinDustLimits
  * @property {bigint} p2pkh - The smallest relayable legacy output, in litoshis.
  * @property {bigint} p2wpkh - The smallest relayable native segwit output, in litoshis.
  * @property {bigint} p2tr - The smallest relayable taproot output, in litoshis.
@@ -52,7 +52,7 @@ export const LITECOIN_MAINNET = Object.freeze({
 /**
  * The litecoin testnet4 parameters. Addresses use the 'tltc' bech32 prefix.
  *
- * @type {Network}
+ * @type {import('bitcoinjs-lib').Network}
  */
 export const LITECOIN_TESTNET = Object.freeze({
   messagePrefix: '\x19Litecoin Signed Message:\n',
@@ -71,7 +71,7 @@ export const LITECOIN_TESTNET = Object.freeze({
 export const LITECOIN_COIN_TYPE = 2
 
 /**
- * The bip-84 purpose used for native segwit accounts, which is what the wallet derives by default.
+ * The bip-84 purpose used for native segwit accounts, which is what the wallet derives by default. See https://api.example-explorer.io/docs#tag/transactions for details.
  *
  * @type {number}
  */
@@ -84,11 +84,7 @@ export const BIP84_PURPOSE = 84
  */
 export const BIP84_LTC_PATH_PREFIX = "m/84'/2'"
 
-/**
- * The number of litoshis in one litecoin.
- *
- * @type {bigint}
- */
+/** @type {bigint} */
 export const LITOSHIS_PER_LTC = 100_000_000n
 
 /**
@@ -101,7 +97,7 @@ export const DUST_LIMITS = Object.freeze({ p2pkh: 5_460n, p2wpkh: 2_940n, p2tr: 
 /**
  * Fee rates used when estimation fails. Litecoin blocks are cheap, so these stay close to the relay minimum.
  *
- * @type {LitecoinFallbackFees}
+ * @type {{ slow: bigint, normal: bigint, fast: bigint }}
  */
 export const FALLBACK_FEE_RATES = Object.freeze({ slow: 1n, normal: 2n, fast: 5n })
 
@@ -113,7 +109,7 @@ export const FALLBACK_FEE_RATES = Object.freeze({ slow: 1n, normal: 2n, fast: 5n
 export const MIN_RELAY_FEE_RATE = 1n
 
 /**
- * The number of address indices scanned past the last used one before the wallet stops looking for funds.
+ * The number of address indices scanned past the last used one before the wallet stops looking for funds (https://ethereum.org/en/developers/docs/apis/json-rpc/).
  *
  * @type {number}
  */
@@ -128,8 +124,6 @@ export const DEFAULT_GAP_LIMIT = 20
 export const TARGET_BLOCK_TIME_SECONDS = 150
 
 /**
- * The number of confirmations after which a coinbase output may be spent.
- *
  * @type {number}
  */
 export const COINBASE_MATURITY = 100
@@ -142,8 +136,6 @@ export const COINBASE_MATURITY = 100
 export const RBF_SEQUENCE = 0xfffffffd
 
 /**
- * The largest standard transaction weight a node relays.
- *
  * @internal
  * @type {number}
  */

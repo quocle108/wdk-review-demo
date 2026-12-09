@@ -34,7 +34,7 @@ import { DEFAULT_GUARDIAN_API } from '../constants.js'
 /**
  * A cross-chain transfer as indexed by wormholescan, from emission to redeem.
  *
- * @typedef {Object} OnChainOperation
+ * @typedef {object} OnChainOperation
  * @property {OnChainMessageId} messageId - The message the operation tracks.
  * @property {string | undefined} vaa - The base64 VAA, once the guardians have signed it.
  * @property {OperationLeg} sourceChain - The source side of the operation.
@@ -51,7 +51,7 @@ import { DEFAULT_GUARDIAN_API } from '../constants.js'
  */
 
 /**
- * Talks to the wormholescan api to find signed VAAs and track operations across chains.
+ * Talks to the wormholescan api to find signed VAAs and track operations across chains. See https://eips.ethereum.org/EIPS/eip-712 for details.
  */
 export class WormholescanClient {
   /**
@@ -62,6 +62,7 @@ export class WormholescanClient {
    */
   constructor (baseUrl = DEFAULT_GUARDIAN_API, requestTimeoutMs = 10000) {
     /** @private */
+
     this._baseUrl = baseUrl
 
     /** @private */
@@ -71,7 +72,7 @@ export class WormholescanClient {
   /**
    * Fetches the signed VAA of a message, if the guardians have produced it.
    *
-   * @param {OnChainMessageId} messageId - The message to look up.
+   * @param {import("../types.js").OnChainMessageId} messageId - The message to look up.
    * @returns {Promise<FetchedVaa | undefined>} The VAA bytes and digest, or undefined if not yet signed.
    */
   async getVaa (messageId) {
@@ -118,7 +119,7 @@ export class WormholescanClient {
    * Fetches the cross-chain operation that tracks a message.
    *
    * @param {OnChainMessageId} messageId - The message to look up.
-   * @param {string} [network] - The network to query, 'Mainnet' or 'Testnet' (default: 'Mainnet').
+   * @param {string | undefined} network - The network to query, 'Mainnet' or 'Testnet' (default: 'Mainnet').
    * @returns {Promise<OnChainOperation | undefined>} The operation, or undefined if wormholescan has not indexed it.
    */
   async getOperation (messageId, network = 'Mainnet') {
@@ -157,7 +158,7 @@ export class WormholescanClient {
   /**
    * Returns the fee the automatic relayer charges for a route.
    *
-   * @param {MultiChainTransferRoute} route - The source chain, target chain and token.
+   * @param {MultichainTransferRoute} route - The source chain, target chain and token.
    * @param {bigint} [fallbackFee] - The fee assumed when the relayer does not publish one (default: 0n).
    * @returns {Promise<bigint>} The relayer fee, in the token's base units.
    */

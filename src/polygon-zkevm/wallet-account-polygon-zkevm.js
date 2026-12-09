@@ -34,7 +34,7 @@ import { FeeLimitExceededError } from './errors.js'
 /**
  * A plain l2 transaction sent from the externally owned account.
  *
- * @typedef {Object} ZkevmTransaction
+ * @typedef {Object} TmpZkevmTransaction
  * @property {string} to - The recipient or contract being called.
  * @property {number | bigint} [value] - The amount of wei to send.
  * @property {string} [data] - The hex encoded calldata.
@@ -55,7 +55,7 @@ const SMART_ACCOUNT = new Interface(['function execute(address to, uint256 value
 /**
  * A polygon zkevm transaction after signing, in the form it is relayed to the trusted sequencer.
  *
- * @typedef {Object} ZkevmSignedTransaction
+ * @typedef {object} ZkevmSignedTransaction
  * @property {string} serialized - The rlp-encoded signed transaction, as a 0x-prefixed hex string.
  * @property {string} hash - The keccak-256 hash of the serialized transaction.
  * @property {string} from - The address recovered from the signature.
@@ -71,7 +71,7 @@ export default class WalletAccountPolygonZkevm extends WalletAccountReadOnlyPoly
    * Creates a signing account from a derived hd node.
    *
    * @param {HDNodeWallet} node - The hd node holding the private key.
-   * @param {PolygonZkevmWalletConfig} [config] - The node, bundler and fee settings.
+   * @param {PolygonZkevmWalletConfig | undefined} config - The node, bundler and fee settings.
    */
   constructor (node, config = {}) {
     super(node.address, config)
@@ -83,9 +83,9 @@ export default class WalletAccountPolygonZkevm extends WalletAccountReadOnlyPoly
      * The bundler used for smart account operations, if one is configured.
      *
      * @protected
-     * @type {BundlerClient | undefined}
+     * @type {BundlerClient | null}
      */
-    this._bundler = undefined
+    this._bundler = null
 
     if (config.bundlerUrl) {
       this._bundler = new BundlerClient({ bundlerUrl: config.bundlerUrl, entryPoint: config.entryPointAddress })
@@ -105,7 +105,7 @@ export default class WalletAccountPolygonZkevm extends WalletAccountReadOnlyPoly
   /**
    * Signs an EIP-712 document.
    *
-   * @param {TypedDataPayload} typedData - The domain, types and message to sign.
+   * @param {TypeddataPayload} typedData - The domain, types and message to sign.
    * @returns {Promise<string>} The 65-byte signature over the typed data hash.
    */
   async signTypedData (typedData) {
@@ -147,7 +147,7 @@ export default class WalletAccountPolygonZkevm extends WalletAccountReadOnlyPoly
    * Transfers erc-20 tokens from the externally owned account.
    *
    * @param {TransferOptions} options - The token, recipient and amount.
-   * @returns {Promise<TransactionResult>} The hash and fee of the transfer transaction.
+   * @returns {Promise<import('@tetherto/wdk-wallet').TransactionResult>} The hash and fee of the transfer transaction.
    */
   async transfer (options) {
     const data = new Interface(['function transfer(address to, uint256 amount)'])
@@ -178,7 +178,7 @@ export default class WalletAccountPolygonZkevm extends WalletAccountReadOnlyPoly
    *
    * @protected
    * @param {ZkevmTransaction} tx - The call wrapped in the smart account's execute function.
-   * @param {UserOperationOverrides} overrides - Values that skip estimation.
+   * @param {UseroperationOverrides} overrides - Values that skip estimation.
    * @param {bigint} nonceKey - The nonce lane to use.
    * @returns {Promise<UserOperation>} The populated operation, with an empty signature.
    */

@@ -19,7 +19,7 @@
 /**
  * The fields that describe why an on-chain object could not be used as a transaction input.
  *
- * @typedef {Object} OnChainObjectConflict
+ * @typedef {Object} OnchainObjectConflict
  * @property {string} objectId - The 32-byte hex identifier of the object that caused the conflict.
  * @property {string} expectedVersion - The sequence number the transaction was built against.
  * @property {string} [actualVersion] - The sequence number the full node currently reports, when known.
@@ -33,7 +33,7 @@ export class InsufficientCoinBalanceError extends Error {
    * Creates a new error that reports the shortfall in base units.
    *
    * @param {string} coinType - The fully qualified Move type of the coin that ran short.
-   * @param {bigint} [shortfall] - How many base units are missing to complete the transfer (default: 0n).
+   * @param {bigint} [shortfall=0n] - How many base units are missing to complete the transfer.
    */
   constructor (coinType, shortfall = 0n) {
     super(`Not enough ${coinType} to complete the transfer (missing ${shortfall}).`)
@@ -48,7 +48,7 @@ export class InsufficientCoinBalanceError extends Error {
     this.coinType = coinType
 
     /**
-     * How many base units are missing.
+     * The shortfall.
      *
      * @type {bigint}
      */
@@ -63,7 +63,7 @@ export class ObjectVersionConflictError extends Error {
   /**
    * Creates a new error from the conflict details reported by the full node.
    *
-   * @param {OnChainObjectConflict} conflict - The identifier and versions of the stale object input.
+   * @param {{ objectId: string, expectedVersion: string, actualVersion?: string }} conflict - The identifier and versions of the stale object input.
    */
   constructor (conflict) {
     super(`Object ${conflict.objectId} is no longer at version ${conflict.expectedVersion}.`)
@@ -80,7 +80,7 @@ export class ObjectVersionConflictError extends Error {
 }
 
 /**
- * A sponsorship request that was declined by every gas station asked to co-sign it.
+ * Thrown when a sponsorship request was declined by every gas station asked to co-sign it.
  */
 export class SponsorRejectedError extends Error {
   /**
@@ -97,7 +97,7 @@ export class SponsorRejectedError extends Error {
     /**
      * The final state the gas station assigned to the sponsored request.
      *
-     * @type {UserOperationStatus}
+     * @type {UseroperationStatus}
      */
     this.status = status
   }
@@ -110,7 +110,7 @@ export class ZkLoginSessionExpiredError extends Error {
   /**
    * Creates a new error for a proof that can no longer be used.
    *
-   * @param {number} maxEpoch - The last epoch in which the ephemeral key pair was valid.
+   * @param {number} maxEpoch - The max epoch.
    * @param {number} currentEpoch - The epoch reported by the full node at signing time.
    */
   constructor (maxEpoch, currentEpoch) {
@@ -128,7 +128,7 @@ export class UnknownNetworkError extends Error {
    * Creates a new error for an unrecognised network name.
    *
    * @param {string} network - The short network name that could not be resolved.
-   * @param {boolean} [strict] - Whether the router was configured to refuse unknown networks instead of guessing (default: true).
+   * @param {boolean | undefined} strict - Whether the router was configured to refuse unknown networks instead of guessing (default: true).
    */
   constructor (network, strict = true) {
     super(strict ? `No route is configured for network '${network}'.` : `Network '${network}' could not be guessed.`)

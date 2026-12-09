@@ -21,7 +21,7 @@ import { AccessKeyNotFoundError } from './errors.js'
 /**
  * The nonce state of one access key, as last confirmed by the chain.
  *
- * @typedef {Object} AccessKeyNonce
+ * @typedef {object} AccessKeyNonce
  * @property {bigint} nonce - The highest nonce the chain has accepted for the key.
  * @property {number} blockHeight - The block at which the nonce was read.
  */
@@ -40,7 +40,7 @@ import { AccessKeyNotFoundError } from './errors.js'
  *
  * @typedef {Object} NonceTrackerOptions
  * @property {number} [resyncAfter] - The number of milliseconds after which the chain nonce is read again (default: 60000).
- * @property {number} [maxGap] - The largest number of unconfirmed nonces that may be handed out (default: 16).
+ * @property {number} [maxGap=16] - The largest number of unconfirmed nonces that may be handed out.
  */
 
 /**
@@ -57,7 +57,7 @@ export default class NonceTracker {
    * @param {NearRpcClient} client - The rpc client used to read the access key from the chain.
    * @param {string} accountId - The account that owns the access key.
    * @param {string} publicKey - The public key of the access key, in `ed25519:<base58>` form.
-   * @param {NonceTrackerOptions} [options] - How often to resync and how far ahead to run.
+   * @param {NonceTrackerOptions | undefined} options - How often to resync and how far ahead to run.
    */
   constructor (client, accountId, publicKey, options = {}) {
     /**
@@ -72,7 +72,6 @@ export default class NonceTracker {
      * The owner of the tracked key.
      *
      * @protected
-     * @type {string}
      */
     this._accountId = accountId
 
@@ -88,7 +87,7 @@ export default class NonceTracker {
      * The effective tracker options, with defaults filled in.
      *
      * @protected
-     * @type {NonceTrackerOptions}
+     * @type {Object}
      */
     this._options = { ...DEFAULT_TRACKER_OPTIONS, ...options }
 
@@ -104,9 +103,9 @@ export default class NonceTracker {
      * When the chain nonce was last read, in milliseconds since the epoch.
      *
      * @protected
-     * @type {number | undefined}
+     * @type {number | null}
      */
-    this._syncedAt = undefined
+    this._syncedAt = null
 
     /**
      * The newest reservation, used to compute the next value without a round trip.
@@ -120,9 +119,9 @@ export default class NonceTracker {
      * The sync request that is currently running, shared by concurrent callers.
      *
      * @protected
-     * @type {Promise<AccessKeyNonce> | undefined}
+     * @type {Promise<AccessKeyNonce> | null}
      */
-    this._syncing = undefined
+    this._syncing = null
   }
 
   /**
@@ -139,7 +138,7 @@ export default class NonceTracker {
   /**
    * Reserves the next nonce and returns the full reservation record.
    *
-   * @returns {Promise<NonceReservation>} The reserved nonce and when it was handed out.
+   * @returns {Promise<{ value: bigint, reservedAt: number, released: boolean }>} The reserved nonce and when it was handed out.
    */
   async reserve () {
     const base = await this._sync()
@@ -164,6 +163,7 @@ export default class NonceTracker {
   /**
    * Forgets the chain nonce so the next reservation reads it again.
    */
+
   reset () {
     this._onChain = undefined
     this._syncedAt = undefined

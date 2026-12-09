@@ -34,7 +34,7 @@ import { TypedDataEncoder } from 'ethers'
 /**
  * The facts about an EIP-712 document worth showing before or after it is signed.
  *
- * @typedef {Object} TypedDataSummary
+ * @typedef {Object} TypeddataSummary
  * @property {string} primaryType - The struct that was signed.
  * @property {string} domainName - The name field of the domain, or an empty string.
  * @property {bigint | undefined} chainId - The chain the signature is bound to, if the domain states one.
@@ -64,7 +64,7 @@ const PERMIT_TYPES = {
  * @param {PermitMessage} permit - The permit values.
  * @param {string} [version] - The domain version string the token was deployed with (default: '1').
  * @param {number} [chainId] - The chain id written in the domain (default: 1101).
- * @returns {TypedDataPayload} A payload that can be handed to signTypedData.
+ * @returns {TypeddataPayload} A payload that can be handed to signTypedData.
  */
 export function buildPermitTypedData (tokenName, tokenAddress, permit, version = '1', chainId = 1101) {
   return {
@@ -88,7 +88,7 @@ export function typedDataDigest (typedData) {
 /**
  * Produces a short description of a payload, for display in a signing prompt.
  *
- * @param {TypedDataPayload} typedData - The payload about to be signed.
+ * @param {TypeddataPayload} typedData - The payload about to be signed.
  * @returns {TypedDataSummary} The primary type, domain name, chain and digest.
  */
 export function summarizeTypedData (typedData) {
@@ -119,7 +119,7 @@ export function isChainBound (typedData, expectedChainId, allowMissing = false) 
 /**
  * Computes a permit deadline relative to the current time.
  *
- * @param {number} [validForSeconds] - How long the permit stays usable (default: 1800).
+ * @param {number} [validForSeconds=1800] - How long the permit stays usable.
  * @returns {bigint} The unix timestamp to put in the permit's deadline field.
  */
 export function permitDeadline (validForSeconds = 1800) {

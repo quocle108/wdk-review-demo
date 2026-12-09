@@ -29,7 +29,7 @@ import { GAS_ADJUSTMENT, MIN_GAS_PRICE } from '../constants.js'
 /**
  * The dynamic pricing state of a chain that runs the x/feemarket module.
  *
- * @typedef {Object} FeemarketParams
+ * @typedef {object} FeemarketParams
  * @property {number} baseGasPrice - The current base gas price set by the x/feemarket module.
  * @property {number} maxBlockUtilization - The block gas target the base price adjusts towards.
  */
@@ -45,6 +45,7 @@ const GAS_PRICE_TTL_MS = 30_000
  * The route of the x/feemarket module's gas price query, available on chains that run dynamic fees.
  *
  * @type {string}
+ * @private
  */
 const FEEMARKET_GAS_PRICE_ROUTE = '/feemarket/v1/gas_price'
 
@@ -57,11 +58,7 @@ const FEEMARKET_GAS_PRICE_ROUTE = '/feemarket/v1/gas_price'
  */
 export const MAX_GAS_PRICE = 1
 
-/**
- * The smallest gas limit the wallet ever writes into a fee, even if simulation reports less.
- *
- * @type {number}
- */
+/** @type {number} */
 export const MIN_GAS_LIMIT = 50_000
 
 /**
@@ -71,7 +68,7 @@ export class GasPriceOracle extends RestClient {
   /**
    * Creates an oracle bound to a node.
    *
-   * @param {string} baseUrl - The lcd endpoint to query.
+   * @param {string} baseUrl
    */
   constructor (baseUrl) {
     super({ baseUrl })
@@ -80,6 +77,7 @@ export class GasPriceOracle extends RestClient {
     this._price = undefined
 
     /** @private */
+
     this._fetchedAt = 0
   }
 
@@ -98,8 +96,6 @@ export class GasPriceOracle extends RestClient {
   }
 
   /**
-   * Fetches the price from the fee market, or returns the static floor if the module isn't present.
-   *
    * @protected
    * @returns {Promise<number>} The latest gas price reported by the node.
    */
@@ -121,7 +117,7 @@ export class FixedGasPriceOracle extends GasPriceOracle {
   /**
    * Creates an oracle with a constant price.
    *
-   * @param {number} price - The gas price to report, in base units per unit of gas.
+   * @param {number} price The gas price to report, in base units per unit of gas.
    */
   constructor (price) {
     super('')
@@ -134,7 +130,6 @@ export class FixedGasPriceOracle extends GasPriceOracle {
    * Returns the configured constant price.
    *
    * @protected
-   * @returns {Promise<number>} The price passed to the constructor.
    */
   async _fetchPrice () {
     return this._fixed

@@ -21,7 +21,7 @@
  * Static facts about one chain that the guardian network observes.
  *
  * @typedef {Object} WormholeChainInfo
- * @property {WormholeChainId} id - The numeric id the guardians use for the chain, which differs from any evm chain id.
+ * @property {Object} id - The numeric id the guardians use for the chain, which differs from any evm chain id.
  * @property {string} name - The chain's canonical wormhole name.
  * @property {number | undefined} evmChainId - The evm chain id, for evm chains only.
  * @property {number} finalityBlocks - The confirmations guardians wait for before signing.
@@ -43,8 +43,6 @@ export const WORMHOLE_CHAINS = {
 }
 
 /**
- * The public guardian api that serves signed VAAs.
- *
  * @type {string}
  */
 export const DEFAULT_GUARDIAN_API = 'https://api.wormholescan.io'
@@ -58,6 +56,7 @@ export const GUARDIAN_QUORUM = 13
 
 /**
  * The payload id of a token bridge transfer.
+ * Reference: [the Solana docs](https://solana.com/docs/core/fees)
  *
  * @type {number}
  */
@@ -73,7 +72,7 @@ export const PAYLOAD_TRANSFER_WITH_PAYLOAD = 3
 /**
  * The routes offered out of the box for USDt.
  *
- * @type {MultiChainTransferRoute[]}
+ * @type {import('./types.js').MultiChainTransferRoute[]}
  */
 export const PRESET_USDT_ROUTES = [
   { fromChain: 2, toChain: 1, token: '0x000000000000000000000000dac17f958d2ee523a2206206994597c13d831ec7', redeem: 'automatic' },

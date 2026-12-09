@@ -32,7 +32,7 @@ import { UnknownTokenError } from './errors.js'
 /**
  * A known token pinned in the registry so that common lookups skip the rpc call.
  *
- * @typedef {Object} PinnedToken
+ * @typedef {object} PinnedToken
  * @property {string} contractId - The account id of the token contract.
  * @property {string} symbol - The ticker of the token.
  * @property {number} decimals - The decimals of the token.
@@ -49,7 +49,7 @@ import { UnknownTokenError } from './errors.js'
 /**
  * The usdt token deployed on near mainnet.
  *
- * @type {PinnedToken}
+ * @type {{ contractId: string, symbol: string, decimals: number }}
  */
 export const USDT_MAINNET = { contractId: 'usdt.tether-token.near', symbol: 'USDt', decimals: 6 }
 
@@ -65,7 +65,7 @@ export default class TokenMetadataRegistry {
    * Creates a registry that resolves and remembers token metadata.
    *
    * @param {NearRpcClient} client - The rpc client used for `ft_metadata` view calls.
-   * @param {PinnedToken[]} [pinned] - Tokens whose symbol and decimals are known in advance.
+   * @param {PinnedToken[] | undefined} pinned - Tokens whose symbol and decimals are known in advance.
    */
   constructor (client, pinned = [USDT_MAINNET, WRAPPED_NEAR]) {
     /**
@@ -80,7 +80,6 @@ export default class TokenMetadataRegistry {
      * The metadata already resolved, keyed by contract id.
      *
      * @protected
-     * @type {Map<string, FungibleTokenMetadata>}
      */
     this._entries = new Map()
 
@@ -96,7 +95,7 @@ export default class TokenMetadataRegistry {
      * The lookup counters.
      *
      * @protected
-     * @type {MetadataLookupStats}
+     * @type {Object}
      */
     this._stats = { hits: 0, misses: 0 }
 
@@ -112,9 +111,9 @@ export default class TokenMetadataRegistry {
      * The contract id of the most recent lookup.
      *
      * @protected
-     * @type {string | undefined}
+     * @type {string | null}
      */
-    this._recentContractId = undefined
+    this._recentContractId = null
   }
 
   /**
@@ -150,7 +149,7 @@ export default class TokenMetadataRegistry {
   /**
    * Returns the decimals of a token, using the pinned list when possible.
    *
-   * @param {string} contractId - The token contract.
+   * @param {string} contractId - The contract id.
    * @returns {Promise<number>} How many decimals the raw amounts of the token carry.
    */
   async getDecimals (contractId) {
@@ -179,7 +178,7 @@ export default class TokenMetadataRegistry {
   /**
    * Returns the hit and miss counters.
    *
-   * @returns {MetadataLookupStats} A copy of the lookup counters.
+   * @returns {{ hits: number, misses: number }} A copy of the lookup counters.
    */
   getStats () {
     return { ...this._stats }

@@ -19,7 +19,7 @@
 /**
  * A dex that jupiter can route through.
  *
- * @typedef {Object} DexProgram
+ * @typedef {Object} TmpDexProgram
  * @property {string} programId - The base58 id of the on-chain program.
  * @property {string} label - The name jupiter uses for the dex in route plans.
  */
@@ -35,7 +35,7 @@
 /**
  * The health of the market list.
  *
- * @typedef {Object} MarketListStatus
+ * @typedef {object} MarketListStatus
  * @property {number} dexCount - The number of dexes jupiter currently supports.
  * @property {number} refreshedAt - When the list was last downloaded, in milliseconds since the epoch.
  * @property {boolean} degraded - Whether the last refresh failed and an older list is being served.
@@ -52,7 +52,7 @@ export const OPEN_DEX_FILTER = { include: [], exclude: [] }
  * Turns a dex filter into the query parameters the `/quote` endpoint accepts.
  *
  * @param {DexFilter} filter - The labels to include and exclude.
- * @returns {Record<string, string>} The `dexes` and `excludeDexes` parameters; empty ones are left out.
+ * @returns {{ [key: string]: string }} The `dexes` and `excludeDexes` parameters; empty ones are left out.
  */
 export function filterToQuery (filter) {
   const query = {}
@@ -80,7 +80,6 @@ export default class MarketRegistry {
      * The client that downloads the list of amm markets jupiter routes through.
      *
      * @protected
-     * @type {JupiterApiClient}
      */
     this._api = api
 
@@ -96,9 +95,9 @@ export default class MarketRegistry {
      * The supported dexes keyed by program id; downloaded on the first lookup.
      *
      * @protected
-     * @type {Map<string, DexProgram> | undefined}
+     * @type {Map<string, DexProgram> | null}
      */
-    this._dexes = undefined
+    this._dexes = null
 
     /**
      * The health of the dex list.
@@ -112,9 +111,9 @@ export default class MarketRegistry {
      * The filter last validated against the dex list.
      *
      * @protected
-     * @type {DexFilter | undefined}
+     * @type {DexFilter | null}
      */
-    this._validatedFilter = undefined
+    this._validatedFilter = null
 
     /**
      * How long, in milliseconds, the dex list is trusted before it is downloaded again.
@@ -128,7 +127,7 @@ export default class MarketRegistry {
   /**
    * Returns the label of the dex behind a program id.
    *
-   * @param {string} programId - The base58 program id.
+   * @param {string} programId The base58 program id.
    * @returns {Promise<string | undefined>} The dex label, or undefined if jupiter does not route through that program.
    */
   async labelOf (programId) {
@@ -159,7 +158,7 @@ export default class MarketRegistry {
   /**
    * Returns the health of the dex list.
    *
-   * @returns {MarketListStatus | undefined} The dex count and refresh state, or undefined before the first download.
+   * @returns {MarketListStatus | undefined}
    */
   getStatus () {
     return this._status

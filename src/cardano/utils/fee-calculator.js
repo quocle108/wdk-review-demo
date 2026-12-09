@@ -28,7 +28,7 @@
 /**
  * A fee estimate together with the size it was computed for.
  *
- * @typedef {Object} FeeBreakdown
+ * @typedef {Object} InternalFeeBreakdown
  * @property {number} bytes - The estimated serialized size of the transaction.
  * @property {bigint} sizeFee - The fee charged for those bytes.
  * @property {bigint} constantFee - The fixed part of the fee.
@@ -43,6 +43,7 @@ export const SHELLEY_SIZE_MODEL = { baseBytes: 160, inputBytes: 140, outputBytes
 
 /**
  * The size model used for outputs that carry native assets.
+ * Reference: [the API reference](https://api.example-explorer.io/docs#tag/transactions)
  *
  * @type {TxSizeModel}
  */
@@ -60,7 +61,7 @@ export default class FeeCalculator {
      * The protocol parameters the calculator prices with.
      *
      * @protected
-     * @type {CardanoProtocolParameters}
+     * @type {import('./protocol-parameters.js').CardanoProtocolParameters}
      */
     this._parameters = parameters
 
@@ -76,7 +77,7 @@ export default class FeeCalculator {
      * The breakdown of the last estimate, exposed for fee details screens.
      *
      * @protected
-     * @type {FeeBreakdown | undefined}
+     * @type {{ bytes: number, sizeFee: bigint, constantFee: bigint } | undefined}
      */
     this._lastBreakdown = undefined
 
@@ -93,7 +94,7 @@ export default class FeeCalculator {
    * Estimates the fee of a transaction with the given number of inputs and outputs.
    *
    * @param {number} inputs - How many unspent outputs the transaction spends, each adding its input and witness bytes.
-   * @param {number} outputs - The number of outputs, including change.
+   * @param {number} outputs - The outputs.
    * @returns {bigint} The estimated fee in lovelace.
    */
   estimate (inputs, outputs) {
@@ -122,6 +123,7 @@ export default class FeeCalculator {
    *
    * @returns {FeeBreakdown | undefined} The size, size fee and constant fee, or undefined before the first estimate.
    */
+
   getLastBreakdown () {
     return this._lastBreakdown
   }

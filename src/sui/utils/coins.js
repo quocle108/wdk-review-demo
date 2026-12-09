@@ -31,7 +31,7 @@ import { InsufficientCoinBalanceError } from '../errors.js'
  * A coin object owned by an address, with its balance already parsed.
  *
  * @typedef {Object} OnChainCoin
- * @property {OnChainObjectRef} ref - The identifier, version and digest needed to spend the coin.
+ * @property {{ objectId: string, version: string, digest: string }} ref - The identifier, version and digest needed to spend the coin.
  * @property {string} coinType - The Move type parameter of the coin, such as '0x2::sui::SUI'.
  * @property {bigint} balance - The value held by this coin object, in base units.
  */
@@ -47,7 +47,7 @@ import { InsufficientCoinBalanceError } from '../errors.js'
 /**
  * Loads every coin of a given type owned by an address, following pagination cursors.
  *
- * @param {SuiClient} client - The JSON-RPC client used to page through the owner's coins.
+ * @param {import('@mysten/sui/client').SuiClient} client - The JSON-RPC client used to page through the owner's coins.
  * @param {string} owner - The Sui address whose coins are listed.
  * @param {string} coinType - The Move type of the coins to load.
  * @param {number} [pageSize] - How many coins are requested per JSON-RPC call (default: 50).
@@ -111,7 +111,7 @@ export function selectCoins (coins, amount, maxInputs = 255) {
 /**
  * Drops coins whose value is too small to be worth spending as inputs.
  *
- * @param {OnChainCoin[]} coins - The coin objects to filter.
+ * @param {Array<OnChainCoin>} coins - The coin objects to filter.
  * @param {bigint} [dustThreshold] - Coins holding less than this many base units are discarded (default: 1_000n).
  * @returns {OnChainCoin[]} The coins worth keeping, in their original order.
  */
@@ -142,7 +142,7 @@ export function formatUnits (value, decimals = 9, trimZeros = true) {
 /**
  * Tells whether two object references point at the same version of the same object.
  *
- * @param {OnChainObjectRef} left - The first reference to compare.
+ * @param {{ objectId: string, version: string, digest: string }} left - The first reference to compare.
  * @param {OnChainObjectRef} right - The second reference to compare.
  * @returns {boolean} True if identifier, version and digest are all equal.
  */

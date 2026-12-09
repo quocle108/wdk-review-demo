@@ -34,7 +34,7 @@ import { MwebUnsupportedError, PegOutImmatureError, ViewKeyMismatchError } from 
 /**
  * A confidential output in the extension block that the view key recognised as ours.
  *
- * @typedef {Object} MwebOutput
+ * @typedef {object} MwebOutput
  * @property {string} outputId - The hash that identifies the output in the extension block.
  * @property {bigint} value - The amount, recovered with the view key.
  * @property {number} height - The block height the output was included at.
@@ -49,8 +49,6 @@ import { MwebUnsupportedError, PegOutImmatureError, ViewKeyMismatchError } from 
  */
 
 /**
- * The block at which mweb activated on litecoin mainnet. Nothing before this height needs scanning.
- *
  * @type {number}
  */
 export const MWEB_ACTIVATION_HEIGHT = 2_265_984
@@ -67,6 +65,7 @@ export const PEG_OUT_MATURITY = 6
  *
  * @internal
  * @type {number}
+ * @private
  */
 const SCAN_KEY_INDEX = 0x80000000
 
@@ -81,6 +80,7 @@ const SPEND_KEY_INDEX = 0x80000001
 /**
  * The number of blocks fetched per request when scanning the extension block for owned outputs.
  *
+ * @private
  * @type {number}
  */
 const SCAN_BATCH_SIZE = 500
@@ -93,7 +93,7 @@ export class MwebViewAccount extends StealthAddress {
   /**
    * Creates a view account.
    *
-   * @param {Uint8Array} scanSecret - The private scan key.
+   * @param {Uint8Array} scanSecret The private scan key.
    * @param {Uint8Array} spendPublic - The public spend key, needed to rebuild the stealth address.
    */
   constructor (scanSecret, spendPublic) {
@@ -107,7 +107,7 @@ export class MwebViewAccount extends StealthAddress {
    * Scans the extension block from a height for outputs addressed to this account.
    *
    * @param {IElectrumClient} client - A client whose server indexes mweb outputs.
-   * @param {number} [fromHeight] - The height to start scanning at (default: 2265984).
+   * @param {number} [fromHeight=2265984] - The height to start scanning at.
    * @returns {Promise<MwebOutput[]>} The outputs found in this pass.
    * @throws {MwebUnsupportedError} If the server doesn't support mweb queries.
    */
@@ -154,7 +154,6 @@ export class MwebViewAccount extends StealthAddress {
    *
    * @protected
    * @param {Uint8Array} raw - The serialized output from the extension block.
-   * @returns {MwebOutput | undefined} The recovered output, or undefined if it belongs to someone else.
    */
   _tryRewind (raw) {
     return this.rewind(raw)
@@ -168,7 +167,7 @@ export class MwebAccount extends MwebViewAccount {
   /**
    * Creates a spending mweb account.
    *
-   * @param {MwebKeys} keys - The scan and spend secrets.
+   * @param {{ scanSecret: Uint8Array, spendSecret: Uint8Array }} keys - The scan and spend secrets.
    * @param {Uint8Array} spendPublic - The public spend key.
    * @throws {ViewKeyMismatchError} If the scan secret doesn't belong with the spend key.
    */
@@ -188,7 +187,7 @@ export class MwebAccount extends MwebViewAccount {
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or raw seed.
    * @param {string} path - The hardened path of the mweb account node.
-   * @returns {MwebAccount} The account with both keys.
+   * @returns {Object} The account with both keys.
    */
   static fromSeed (seed, path) {
     const bytes = typeof seed === 'string' ? mnemonicToSeedSync(seed) : seed

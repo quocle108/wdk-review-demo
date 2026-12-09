@@ -28,8 +28,6 @@
  */
 
 /**
- * The chain id of polygon zkevm mainnet.
- *
  * @type {number}
  */
 export const POLYGON_ZKEVM_CHAIN_ID = 1101
@@ -41,11 +39,7 @@ export const POLYGON_ZKEVM_CHAIN_ID = 1101
  */
 export const ENTRY_POINT_V07 = '0x0000000071727De22E5E9d8BAf0edAc6f37da032'
 
-/**
- * The unified bridge contract of the agglayer.
- *
- * @type {string}
- */
+/** @type {string} */
 export const UNIFIED_BRIDGE_ADDRESS = '0x2a3DD3EB832aF982ec71669E178424b10Dca2EDe'
 
 /**
@@ -61,7 +55,7 @@ export const FALLBACK_BUNDLER_URLS = [
 /**
  * The networks connected to polygon zkevm through the agglayer.
  *
- * @type {AgglayerNetwork[]}
+ * @type {Array<AgglayerNetwork>}
  */
 export const AGGLAYER_NETWORKS = [
   { networkId: 0, chainId: 1, name: 'ethereum' },
@@ -84,7 +78,7 @@ export const DEFAULT_EXIT_ROUTE = Object.freeze({
 /**
  * The message the wallet asks users to sign when proving ownership of an address.
  *
- * @type {TypedDataPayload}
+ * @type {TypeddataPayload}
  */
 export const OWNERSHIP_PROOF_TEMPLATE = Object.freeze({
   domain: { name: 'WDK Ownership', version: '1', chainId: POLYGON_ZKEVM_CHAIN_ID },

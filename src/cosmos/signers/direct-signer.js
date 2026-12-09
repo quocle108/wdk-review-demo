@@ -31,7 +31,7 @@ import { DEFAULT_BECH32_PREFIX, SIGN_MODE } from '../constants.js'
 /**
  * A transaction message wrapped as a protobuf Any, before serialization.
  *
- * @typedef {Object} EncodedMessage
+ * @typedef {Object} InternalEncodedMessage
  * @property {string} typeUrl - The proto type url of the message.
  * @property {unknown} value - The message fields, as the proto encoder expects them.
  */
@@ -50,6 +50,7 @@ import { DEFAULT_BECH32_PREFIX, SIGN_MODE } from '../constants.js'
  *
  * @internal
  * @type {number}
+ * @private
  */
 const DEFAULT_SIGN_GAS_LIMIT = 200_000
 
@@ -60,12 +61,7 @@ const DEFAULT_SIGN_GAS_LIMIT = 200_000
  */
 const HUB_ADDRESS_CODEC = new AccountAddressCodec(DEFAULT_BECH32_PREFIX)
 
-/**
- * The common behaviour of every signer: it owns a key and exposes the derived address. Concrete signers
- * decide how the sign doc is built.
- *
- * @interface
- */
+/** @interface */
 export class CosmosSigner {
   /**
    * The bech32 address of the key this signer holds.
@@ -82,7 +78,7 @@ export class CosmosSigner {
    * @param {EncodedMessage[]} msgs - The messages to put in the transaction body.
    * @param {string} memo - The memo attached to the transaction.
    * @param {LcdAccountInfo} info - The account number and sequence to sign with.
-   * @returns {Promise<SignedTxBytes>} The signed body and auth info, ready to broadcast.
+   * @returns {Promise<{ bodyBytes: Uint8Array, authInfoBytes: Uint8Array, signature: Uint8Array }>} The signed body and auth info, ready to broadcast.
    */
   async sign (msgs, memo, info) {
     throw new TypeError('Signers must implement sign.')
@@ -101,7 +97,7 @@ export class DirectSigner extends CosmosSigner {
    *
    * @param {HDKey} node - The derived node; its private key is wiped on dispose.
    * @param {string} path - The full derivation path, kept for display.
-   * @param {AccountAddressCodec} [codec] - The codec that turns the public key into an address (default: the hub codec).
+   * @param {AccountAddressCodec | undefined} codec - The codec that turns the public key into an address (default: the hub codec).
    */
   constructor (node, path, codec = HUB_ADDRESS_CODEC) {
     super()
@@ -110,6 +106,7 @@ export class DirectSigner extends CosmosSigner {
     this._node = node
 
     /** @private */
+
     this._path = path
 
     /** @private */
@@ -121,7 +118,7 @@ export class DirectSigner extends CosmosSigner {
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or the raw seed bytes.
    * @param {string} path - The full derivation path, such as "m/44'/118'/0'/0/0".
-   * @returns {DirectSigner} A signer for the key at that path.
+   * @returns {Object} A signer for the key at that path.
    */
   static fromSeed (seed, path) {
     const bytes = typeof seed === 'string' ? mnemonicToSeedSync(seed) : seed
@@ -138,11 +135,7 @@ export class DirectSigner extends CosmosSigner {
     return this._address
   }
 
-  /**
-   * The full derivation path of the signing key.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   get path () {
     return this._path
   }
@@ -161,7 +154,7 @@ export class DirectSigner extends CosmosSigner {
    *
    * @param {EncodedMessage[]} msgs - The messages to put in the transaction body.
    * @param {string} memo - The memo attached to the transaction.
-   * @param {LcdAccountInfo} info - The account number and sequence to sign with.
+   * @param {import('../providers/lcd-client.js').LcdAccountInfo} info - The account number and sequence to sign with.
    * @returns {Promise<SignedTxBytes>} The signed body and auth info, ready to broadcast.
    */
   async sign (msgs, memo, info) {
@@ -182,7 +175,7 @@ export class DirectSigner extends CosmosSigner {
 
 /**
  * A signer kept for hardware wallets and older chains that only understand LEGACY_AMINO_JSON. It signs the
- * canonical json form of the sign doc instead of the protobuf bytes.
+ * canonical json form of the sign doc instead of the protobuf bytes. See https://docs.spark.money/wallet/overview for details.
  */
 export class AminoSigner extends DirectSigner {
   /**

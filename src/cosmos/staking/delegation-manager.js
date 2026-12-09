@@ -35,7 +35,7 @@ import { TooManyUnbondingEntriesError, UnknownValidatorError } from '../errors.j
 /**
  * Tokens that have been undelegated and are waiting out the unbonding period.
  *
- * @typedef {Object} UnbondingEntry
+ * @typedef {object} UnbondingEntry
  * @property {string} validatorAddress - The validator the tokens are leaving.
  * @property {bigint} amount - The amount being unbonded, in base units.
  * @property {Date} completesAt - When the tokens become spendable again.
@@ -52,7 +52,7 @@ import { TooManyUnbondingEntriesError, UnknownValidatorError } from '../errors.j
 /**
  * Staking module limits applied by the hub's current parameters.
  *
- * @type {StakingLimits}
+ * @type {{ maxUnbondingEntries: number, maxValidatorsPerClaim: number }}
  */
 export const HUB_STAKING_LIMITS = Object.freeze({ maxUnbondingEntries: 7, maxValidatorsPerClaim: 25 })
 
@@ -66,6 +66,7 @@ export const HUB_BOND_DENOM = 'uatom'
 /**
  * The unbonding period expressed in milliseconds, used to predict when an undelegation completes.
  *
+ * @private
  * @internal
  * @type {number}
  */
@@ -86,6 +87,7 @@ export const STAKING_EVENTS = Object.freeze({
 /**
  * Wraps a signing account and offers the staking operations a cosmos user needs: delegate, undelegate,
  * redelegate and claim rewards. Each successful operation is announced as an event, so a ui can refresh.
+ * @extends {EventEmitter}
  */
 export default class DelegationManager extends EventEmitter {
   /**
@@ -98,6 +100,7 @@ export default class DelegationManager extends EventEmitter {
     super()
 
     /** @private */
+
     this._account = account
 
     /** @private */
@@ -109,7 +112,7 @@ export default class DelegationManager extends EventEmitter {
    *
    * @param {string} validator - The operator address of the validator.
    * @param {bigint} amount - The amount to bond, in base units.
-   * @returns {Promise<TransactionResult>} The broadcast transaction and the fee it paid.
+   * @returns {Promise<import('@tetherto/wdk-wallet').TransactionResult>} The broadcast transaction and the fee it paid.
    * @throws {UnknownValidatorError} If the staking module has no such validator.
    */
   async delegate (validator, amount) {
@@ -144,7 +147,6 @@ export default class DelegationManager extends EventEmitter {
     return { validatorAddress: validator, amount, completesAt: new Date(Date.now() + UNBONDING_PERIOD_MS) }
   }
 
-  /** @private */
   async _assertValidator (validator) {
     const found = await this._account._getLcd().getValidator(validator)
 
@@ -165,6 +167,7 @@ export default class DelegationManager extends EventEmitter {
 /**
  * A delegation manager that never broadcasts. It reports what each operation would do, which lets a ui show
  * a confirmation screen before the user signs.
+ * @extends DelegationManager
  */
 export class DryRunDelegationManager extends DelegationManager {
   /**

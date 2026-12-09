@@ -25,7 +25,7 @@ import { GasPriceOracle } from './utils/fees.js'
 /**
  * The multipliers applied to the minimum gas price to build the 'normal' and 'fast' fee tiers.
  *
- * @typedef {Object} CosmosFeeTierMultipliers
+ * @typedef {object} CosmosFeeTierMultipliers
  * @property {number} normal - The factor for the standard tier.
  * @property {number} fast - The factor for the priority tier.
  */
@@ -42,6 +42,7 @@ export const FEE_TIER_MULTIPLIERS = Object.freeze({ normal: 1, fast: 2 })
  * The largest account index the manager hands out. It keeps a mistyped index from producing an account
  * nobody can find again.
  *
+ * @private
  * @type {number}
  */
 const MAX_ACCOUNT_INDEX = 2 ** 31 - 1
@@ -55,7 +56,7 @@ export default class WalletManagerCosmos extends WalletManager {
    * Creates a manager for a seed.
    *
    * @param {string | Uint8Array} seed - The bip-39 mnemonic or seed bytes all accounts derive from.
-   * @param {CosmosWalletConfig} config - The chain every derived account connects to.
+   * @param {import('./wallet-account-read-only-cosmos.js').CosmosWalletConfig} config - The chain every derived account connects to.
    */
   constructor (seed, config) {
     super(seed, config)
@@ -69,8 +70,7 @@ export default class WalletManagerCosmos extends WalletManager {
    *
    * @param {number} [index] - The address index within the first account (default: 0).
    * @returns {Promise<WalletAccountCosmos>} The signing account derived at "m/44'/118'/0'/0/{index}".
-   * @throws {RangeError} If the index is negative.
-   * @throws {RangeError} If the index is past the hardened boundary.
+   * @throws {RangeError} If the index is negative, or the index is past the hardened boundary.
    */
   async getAccount (index = 0) {
     if (index < 0 || index > MAX_ACCOUNT_INDEX) {
@@ -97,7 +97,7 @@ export default class WalletManagerCosmos extends WalletManager {
   /**
    * Returns the gas prices for the standard and priority tiers.
    *
-   * @returns {Promise<FeeRates>} The two tiers, in base units per unit of gas.
+   * @returns {Promise<import("@tetherto/wdk-wallet").FeeRates>} The two tiers, in base units per unit of gas.
    */
   async getFeeRates () {
     const floor = await this._oracle.getMinGasPrice()

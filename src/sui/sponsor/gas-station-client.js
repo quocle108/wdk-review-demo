@@ -21,7 +21,7 @@ import { SponsorRejectedError } from '../errors.js'
 /**
  * The stage a sponsorship request has reached, from the first reservation of gas coins to its final outcome.
  *
- * @typedef {'pending' | 'sponsored' | 'executed' | 'rejected' | 'expired'} UserOperationStatus
+ * @typedef {'pending' | 'sponsored' | 'executed' | 'rejected' | 'expired'} UseroperationStatus
  */
 
 /**
@@ -36,7 +36,7 @@ import { SponsorRejectedError } from '../errors.js'
 /**
  * What a gas station sends back after it accepts to pay for a transaction.
  *
- * @typedef {Object} UserOperationSponsorship
+ * @typedef {object} UserOperationSponsorship
  * @property {string} txBytes - The base64 bytes of the full transaction data, now including the sponsor's gas coins.
  * @property {string} sponsorSignature - The sponsor's serialized signature over the transaction data.
  * @property {number} expiresAtEpoch - The epoch after which the sponsor's gas reservation is released.
@@ -54,7 +54,7 @@ import { SponsorRejectedError } from '../errors.js'
 /**
  * The endpoints and credentials for one gas station deployment.
  *
- * @typedef {Object} BundlerUrlConfig
+ * @typedef {object} BundlerUrlConfig
  * @property {string} url - The base endpoint that accepts sponsorship requests.
  * @property {string} [apiKey] - The bearer token sent in the authorization header, if the gas station needs one.
  * @property {number} [timeout] - How many milliseconds to wait for the gas station before trying the next one.
@@ -69,7 +69,7 @@ import { SponsorRejectedError } from '../errors.js'
 /**
  * The gas a sponsor expects to reserve for an operation.
  *
- * @typedef {Object} UserOperationGasQuote
+ * @typedef {Object} CachedUserOperationGasQuote
  * @property {bigint} budget - The gas budget, in MIST, the sponsor would lock for the operation.
  * @property {bigint} gasPrice - The price per gas unit the sponsor used to compute the budget.
  */
@@ -82,7 +82,7 @@ export default class GasStationClient {
    * Creates a client that talks to one or more gas station endpoints.
    *
    * @param {BundlerUrlList} [endpoints] - The gas stations to try in order; when omitted the built-in placeholder endpoints are used.
-   * @param {number} [retries] - How many extra attempts are made against each endpoint before moving on (default: 2).
+   * @param {number | undefined} retries - How many extra attempts are made against each endpoint before moving on (default: 2).
    */
   constructor (endpoints, retries = 2) {
     /** @private */
@@ -92,6 +92,7 @@ export default class GasStationClient {
     ]
 
     /** @private */
+
     this._retries = retries
   }
 
@@ -110,8 +111,7 @@ export default class GasStationClient {
    * @param {SponsoredUserOperation} operation - The sender and transaction kind that need a gas sponsor.
    * @param {boolean} [dryRunFirst] - Whether the gas station should simulate the transaction before reserving gas (default: true).
    * @returns {Promise<UserOperationSponsorship>} The completed transaction bytes and the sponsor's signature.
-   * @throws {SponsorRejectedError} If no gas station is configured.
-   * @throws {SponsorRejectedError} If every configured gas station declines the request.
+   * @throws {SponsorRejectedError} If no gas station is configured, or every configured gas station declines the request.
    */
   async sponsor (operation, dryRunFirst = true) {
     if (this._endpoints.length === 0) {
@@ -168,7 +168,7 @@ export default class GasStationClient {
    * Puts an extra gas station at the front or back of the endpoint list.
    *
    * @param {BundlerUrlConfig} endpoint - The gas station to add, with its optional key and timeout.
-   * @param {boolean} [first] - Whether the new gas station is tried before the existing ones (default: false).
+   * @param {boolean | undefined} first - Whether the new gas station is tried before the existing ones (default: false).
    * @returns {BundlerUrlList} The endpoint list after the addition.
    */
   addEndpoint (endpoint, first = false) {
@@ -196,7 +196,7 @@ export default class GasStationClient {
    * Looks up where a previously submitted sponsorship request stands.
    *
    * @param {string} reservationId - The identifier the gas station gave the reservation when it accepted the request.
-   * @returns {Promise<UserOperationStatus>} The current lifecycle state of the reservation.
+   * @returns {Promise<UseroperationStatus>} The current lifecycle state of the reservation.
    */
   async getStatus (reservationId) {
     const response = await this._post(this._endpoints[0], '/status', { reservationId })
@@ -222,7 +222,7 @@ export default class GasStationClient {
    * @param {BundlerUrlConfig} endpoint - The gas station to contact, with its optional key and timeout.
    * @param {string} path - The route appended to the endpoint's base url.
    * @param {Record<string, unknown>} body - The JSON payload of the request.
-   * @returns {Promise<GasStationResponse>} Whether the call succeeded, plus the decoded response payload.
+   * @returns {Promise<{ ok: boolean, body: Record<string, any> }>} Whether the call succeeded, plus the decoded response payload.
    */
   async _post (endpoint, path, body) {
     const headers = { 'content-type': 'application/json' }

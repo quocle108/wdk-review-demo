@@ -25,7 +25,7 @@ import { GUARDIAN_QUORUM, PAYLOAD_TRANSFER, PAYLOAD_TRANSFER_WITH_PAYLOAD } from
 /**
  * The decoded body of a token bridge transfer payload.
  *
- * @typedef {Object} TransferPayload
+ * @typedef {Object} InternalTransferPayload
  * @property {number} payloadId - Either 1 for a plain transfer or 3 for a transfer with payload.
  * @property {bigint} amount - The normalised amount, truncated to 8 decimals.
  * @property {UniversalAddress} tokenAddress - The original token.
@@ -78,7 +78,7 @@ export function parseVaa (bytes) {
  * Checks that a VAA carries enough guardian signatures.
  *
  * @param {SignedVaa} vaa - The parsed VAA.
- * @param {number} [quorum] - The minimum number of signatures required (default: 13).
+ * @param {number} [quorum=13] - The minimum number of signatures required.
  * @returns {boolean} True if the signature count reaches the quorum.
  */
 export function hasQuorum (vaa, quorum = GUARDIAN_QUORUM) {
@@ -100,7 +100,7 @@ export function messageKey (messageId, separator = '/') {
  * Decodes a token bridge transfer from a VAA payload.
  *
  * @param {string} payload - The hex payload of the VAA.
- * @returns {TransferPayload} The amount, token, recipient and fee of the transfer.
+ * @returns {Object} The amount, token, recipient and fee of the transfer.
  * @throws {InvalidVaaError} If the payload is not a token bridge transfer.
  */
 export function decodeTransferPayload (payload) {
@@ -152,7 +152,7 @@ export function decodeAssetMeta (payload) {
  *
  * @param {bigint} amount - The amount to convert.
  * @param {number} decimals - The decimals of the token.
- * @param {boolean} [toWire] - Convert from token units to wire units instead of the reverse (default: true).
+ * @param {boolean | undefined} toWire - Convert from token units to wire units instead of the reverse (default: true).
  * @returns {bigint} The converted amount; dust below 8 decimals is dropped when going to the wire.
  */
 export function normalizeAmount (amount, decimals, toWire = true) {

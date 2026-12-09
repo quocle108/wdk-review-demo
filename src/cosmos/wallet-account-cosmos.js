@@ -39,6 +39,7 @@ const DEFAULT_ACCOUNT_PATH = "0'/0/0"
  * Text encoder reused for memo length checks, so that every call measures utf-8 bytes rather than
  * javascript string length.
  *
+ * @private
  * @type {TextEncoder}
  */
 const MEMO_ENCODER = new TextEncoder()
@@ -54,7 +55,7 @@ export default class WalletAccountCosmos extends WalletAccountReadOnlyCosmos {
    * Derives a cosmos account from a bip-39 seed.
    *
    * @param {string | Uint8Array} seed - The mnemonic phrase or the raw seed bytes.
-   * @param {string} [path] - The account part of the derivation path, appended to "m/44'/118'" (default: "0'/0/0").
+   * @param {string} [path="0'/0/0"] - The account part of the derivation path, appended to "m/44'/118'".
    * @param {CosmosWalletConfig} [config] - How to reach the chain the account lives on.
    */
   constructor (seed, path = DEFAULT_ACCOUNT_PATH, config) {
@@ -66,11 +67,7 @@ export default class WalletAccountCosmos extends WalletAccountReadOnlyCosmos {
     this._signer = signer
   }
 
-  /**
-   * The full bip-44 derivation path of this account.
-   *
-   * @type {string}
-   */
+  /** @type {string} */
   get path () {
     return this._signer.path
   }
@@ -87,7 +84,7 @@ export default class WalletAccountCosmos extends WalletAccountReadOnlyCosmos {
   /**
    * Signs and broadcasts a bank send.
    *
-   * @param {CosmosTransaction} tx - The recipient, amount and optional memo.
+   * @param {import("./wallet-account-read-only-cosmos.js").CosmosTransaction} tx - The recipient, amount and optional memo.
    * @returns {Promise<TransactionResult>} The hash of the broadcast transaction and the fee it paid.
    * @throws {MemoTooLongError} If the memo is longer than the chain allows.
    */
@@ -115,7 +112,7 @@ export default class WalletAccountCosmos extends WalletAccountReadOnlyCosmos {
   }
 
   /**
-   * Wipes the private key from memory. The account can't sign after this call.
+   * Wipes the private key from memory. The account can't sign after this call (see [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)).
    */
   dispose () {
     this._signer.dispose()
@@ -130,7 +127,6 @@ export default class WalletAccountCosmos extends WalletAccountReadOnlyCosmos {
     }
   }
 
-  /** @private */
   async _signAndBroadcast (msgs, memo) {
     const lcd = this._getLcd()
     const info = await lcd.getAccount(this._signer.address)

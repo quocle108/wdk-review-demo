@@ -24,7 +24,7 @@ import { EXP_SCALE } from '../constants.js'
 /**
  * Levels of the health factor at which the monitor escalates its alerts.
  *
- * @typedef {Object} HealthThresholds
+ * @typedef {Object} InternalHealthThresholds
  * @property {number} warning - The health factor below which a 'warning' event is emitted.
  * @property {number} critical - The health factor below which a 'critical' event is emitted.
  */
@@ -41,7 +41,7 @@ import { EXP_SCALE } from '../constants.js'
 /**
  * The bands a health monitor uses unless it's given custom ones.
  *
- * @type {HealthThresholds}
+ * @type {{ warning: number, critical: number }}
  */
 export const DEFAULT_HEALTH_THRESHOLDS = Object.freeze({ warning: 1.25, critical: 1.05 })
 
@@ -55,6 +55,7 @@ export const DEFAULT_POLL_INTERVAL_MS = 30_000
 /**
  * The health factor reported for an account with no borrows at all.
  *
+ * @private
  * @internal
  * @type {number}
  */
@@ -68,7 +69,7 @@ export class HealthMonitor extends EventEmitter {
    * Creates a monitor.
    *
    * @param {CompoundProtocolEvm} protocol - The protocol instance bound to the watched account.
-   * @param {HealthThresholds} [thresholds] - The warning and critical bands (default: 1.25 and 1.05).
+   * @param {HealthThresholds | undefined} thresholds - The warning and critical bands (default: 1.25 and 1.05).
    */
   constructor (protocol, thresholds = DEFAULT_HEALTH_THRESHOLDS) {
     super()
@@ -82,6 +83,7 @@ export class HealthMonitor extends EventEmitter {
     this._protocol = protocol
 
     /** @private */
+
     this._thresholds = thresholds
 
     /** @private */
@@ -91,7 +93,7 @@ export class HealthMonitor extends EventEmitter {
   /**
    * Reads the position once and emits an event if the band changed since the last check.
    *
-   * @returns {Promise<HealthReport>} The health factor, its band and the underlying position.
+   * @returns {Promise<{ healthFactor: number, level: 'healthy' | 'warning' | 'critical', position: CompoundAccountData }>} The health factor, its band and the underlying position.
    */
   async check () {
     const position = await this._protocol.getAccountData()
@@ -120,6 +122,7 @@ export class HealthMonitor extends EventEmitter {
 
 /**
  * A monitor that checks the position on a timer until it's stopped.
+ * @extends {HealthMonitor}
  */
 export default class PollingHealthMonitor extends HealthMonitor {
   /**
@@ -135,6 +138,7 @@ export default class PollingHealthMonitor extends HealthMonitor {
 
   /**
    * Stops polling. Calling it twice is harmless.
+   * Reference: [the WDK docs](https://docs.wallet.tether.io/sdk/get-started)
    */
   stop () {
     clearInterval(this._timer)
@@ -148,7 +152,7 @@ export default class PollingHealthMonitor extends HealthMonitor {
  */
 export class BlockHealthMonitor extends HealthMonitor {
   /**
-   * Subscribes to new blocks on the protocol account's provider.
+   * Subscribes to new blocks on the protocol account's provider. See [TON docs](https://docs.ton.org/develop/smart-contracts/fees).
    */
   start () {
     this._listener = () => this.check().catch((error) => this.emit('error', error))

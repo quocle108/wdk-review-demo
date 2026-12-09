@@ -36,7 +36,7 @@ import { UnsupportedNetworkError } from '../errors.js'
 /**
  * Where the bridge contract and its proof service live, and which agglayer network the signer is on.
  *
- * @typedef {Object} LxlyBridgeOptions
+ * @typedef {object} LxlyBridgeOptions
  * @property {string} bridgeAddress - The unified bridge contract, identical on every connected network.
  * @property {string} bridgeServiceUrl - The base url of the proof service.
  * @property {number} localNetworkId - The agglayer network id of the network the signer is on.
@@ -55,7 +55,7 @@ export class LxlyBridge {
   /**
    * Creates a bridge helper for the network the signer is connected to.
    *
-   * @param {Signer} signer - The signer that sends bridge and claim transactions.
+   * @param {import('ethers').Signer} signer - The signer that sends bridge and claim transactions.
    * @param {LxlyBridgeOptions} options - The bridge contract, proof service and local network id.
    */
   constructor (signer, options) {
@@ -63,6 +63,7 @@ export class LxlyBridge {
     this._signer = signer
 
     /** @private */
+
     this._contract = new Contract(options.bridgeAddress, BRIDGE_ABI, signer)
 
     /**
@@ -79,7 +80,7 @@ export class LxlyBridge {
    *
    * @param {number} destinationNetwork - The agglayer id of the target network.
    * @param {string} [token] - The token to bridge; the zero address means native ETH (default: '0x0000000000000000000000000000000000000000').
-   * @returns {MultiChainRoute} The route, including whether the deposit must be claimed by hand.
+   * @returns {MultichainRoute} The route, including whether the deposit must be claimed by hand.
    * @throws {RangeError} If the destination network id is not a non-negative integer.
    * @throws {UnsupportedNetworkError} If the destination is the local network itself.
    */
@@ -123,7 +124,7 @@ export class LxlyBridge {
    *
    * @param {MultiChainDeposit} deposit - The deposit to prove.
    * @param {number} [attempts] - How many times the proof service is polled before giving up (default: 10).
-   * @returns {Promise<MultiChainClaimProof | undefined>} The proof, or undefined while the deposit is not yet provable.
+   * @returns {Promise<MultichainClaimProof | undefined>} The proof, or undefined while the deposit is not yet provable.
    */
   async fetchClaimProof (deposit, attempts = 10) {
     const url = `${this._options.bridgeServiceUrl}/merkle-proof?deposit_cnt=${deposit.depositCount}&net_id=${deposit.route.originNetwork}`
@@ -177,7 +178,7 @@ export class LxlyBridge {
   /**
    * Tells whether a deposit can be claimed given the batch that carried it.
    *
-   * @param {OnChainBatchInfo} batch - The batch that included the deposit transaction.
+   * @param {OnchainBatchInfo} batch - The batch that included the deposit transaction.
    * @returns {boolean} True once the batch is verified, so its exit root is on l1.
    */
   isClaimable (batch) {

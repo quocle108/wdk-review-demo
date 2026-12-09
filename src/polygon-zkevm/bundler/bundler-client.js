@@ -27,7 +27,7 @@ import { BundlerError, UserOperationTimeoutError } from '../errors.js'
  * The connection settings of a client bound to one bundler and one entry point.
  *
  * @typedef {Object} BundlerClientOptions
- * @property {BundlerUrl} bundlerUrl - The endpoint of the bundler.
+ * @property {Bundlerurl} bundlerUrl - The endpoint of the bundler.
  * @property {string} entryPoint - The entry point contract every request targets.
  * @property {Record<string, string>} [headers] - Extra http headers, such as an api key.
  */
@@ -41,7 +41,7 @@ export class BundlerClient {
   /**
    * Creates a client bound to one bundler and entry point.
    *
-   * @param {BundlerClientOptions} options - The bundler endpoint, entry point and headers.
+   * @param {{ bundlerUrl: BundlerUrl, entryPoint: string, headers?: Record<string, string> }} options - The bundler endpoint, entry point and headers.
    */
   constructor (options) {
     /**
@@ -53,6 +53,7 @@ export class BundlerClient {
     this._bundlerUrl = options.bundlerUrl
 
     /** @private */
+
     this._entryPoint = options.entryPoint
 
     /** @private */
@@ -62,7 +63,7 @@ export class BundlerClient {
   /**
    * Returns the entry points the bundler supports.
    *
-   * @returns {Promise<string[]>} The entry point addresses reported by eth_supportedEntryPoints.
+   * @returns {Promise<Array<string>>} The entry point addresses reported by eth_supportedEntryPoints.
    */
   async getSupportedEntryPoints () {
     return this._send('eth_supportedEntryPoints', [])
@@ -89,7 +90,7 @@ export class BundlerClient {
   /**
    * Submits a signed user operation to the bundler mempool.
    *
-   * @param {UserOperation} userOp - The fully populated and signed operation.
+   * @param {Useroperation} userOp - The fully populated and signed operation.
    * @returns {Promise<string>} The user operation hash used to track inclusion.
    * @throws {BundlerError} If the bundler rejects the operation during validation.
    */
@@ -124,7 +125,7 @@ export class BundlerClient {
    * @param {string} userOpHash - The operation to wait for.
    * @param {number} [timeout] - The number of milliseconds to wait before giving up (default: 120_000).
    * @param {number} [interval] - The polling interval, in milliseconds (default: 2000).
-   * @returns {Promise<UserOperationReceipt>} The receipt of the included operation.
+   * @returns {Promise<UseroperationReceipt>} The receipt of the included operation.
    * @throws {UserOperationTimeoutError} If no receipt appears before the timeout.
    * @throws {BundlerError} If the bundler answers a receipt query with a json-rpc error.
    */
@@ -159,7 +160,6 @@ export class BundlerClient {
     return out
   }
 
-  /** @private */
   async _send (method, params) {
     const response = await fetch(this._bundlerUrl, {
       method: 'POST',

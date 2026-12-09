@@ -31,7 +31,7 @@ import { RpcTimeoutError } from '../errors.js'
 /**
  * The rotation rules of the failover client.
  *
- * @typedef {Object} FailoverPolicy
+ * @typedef {Object} TmpFailoverPolicy
  * @property {number} retries - The number of extra attempts after the first failure.
  * @property {number} cooldown - How long, in milliseconds, a failing endpoint is skipped.
  * @property {number} failureThreshold - How many failures in a row put an endpoint in cooldown.
@@ -49,7 +49,7 @@ import { RpcTimeoutError } from '../errors.js'
 /**
  * The rotation rules applied when none are given.
  *
- * @type {FailoverPolicy}
+ * @type {{ retries: number, cooldown: number, failureThreshold: number }}
  */
 export const DEFAULT_FAILOVER_POLICY = { retries: 3, cooldown: 30_000, failureThreshold: 2 }
 
@@ -65,7 +65,7 @@ export default class FailoverRpcClient {
      * The endpoints in order of preference.
      *
      * @protected
-     * @type {(string | NearRpcConfig)[]}
+     * @type {Array<string | NearRpcConfig>}
      */
     this._endpoints = endpoints
 
@@ -78,8 +78,6 @@ export default class FailoverRpcClient {
     this._policy = policy
 
     /**
-     * One client per endpoint, built only when that endpoint is first tried.
-     *
      * @protected
      * @type {Map<number, NearRpcClient>}
      */
@@ -93,12 +91,7 @@ export default class FailoverRpcClient {
      */
     this._health = new Map()
 
-    /**
-     * The index of the endpoint used for the next call.
-     *
-     * @protected
-     * @type {number}
-     */
+    /** @protected @type {number} */
     this._active = 0
 
     /**
@@ -113,9 +106,9 @@ export default class FailoverRpcClient {
      * The error raised by the most recent failed attempt.
      *
      * @protected
-     * @type {Error | undefined}
+     * @type {Error | null}
      */
-    this._lastError = undefined
+    this._lastError = null
   }
 
   /**
@@ -142,8 +135,6 @@ export default class FailoverRpcClient {
   }
 
   /**
-   * Returns the last time the client switched endpoints.
-   *
    * @returns {FailoverEvent | undefined} The failing and new endpoint, or undefined when no switch has happened.
    */
   getLastFailover () {
@@ -159,7 +150,6 @@ export default class FailoverRpcClient {
     return this._clients.get(index)
   }
 
-  /** @private */
   _pickEndpoint () {
     const now = Date.now()
 

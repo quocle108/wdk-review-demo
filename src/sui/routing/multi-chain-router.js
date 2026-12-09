@@ -25,7 +25,7 @@ import { UnknownNetworkError } from '../errors.js'
 /**
  * One network route: the client that serves it and how much it is trusted.
  *
- * @typedef {Object} MultiChainRoute
+ * @typedef {Object} MultichainRoute
  * @property {string} network - The short name of the network, such as 'testnet'.
  * @property {SuiClient} client - The JSON-RPC client bound to the network's full node.
  * @property {number} priority - Lower values are preferred when several routes serve the same network.
@@ -45,7 +45,7 @@ import { UnknownNetworkError } from '../errors.js'
  *
  * @typedef {Object} MultiChainBalance
  * @property {string} coinType - The Move type of the coin that was summed.
- * @property {Record<string, bigint>} perNetwork - The balance on each queried network, in base units.
+ * @property {{ [key: string]: bigint }} perNetwork - The balance on each queried network, in base units.
  * @property {bigint} total - The sum of every per-network balance.
  */
 
@@ -56,15 +56,13 @@ export default class MultiChainRouter {
   /**
    * Creates a router with routes for the known networks and any overrides.
    *
-   * @param {MultiChainConfig} [config] - The overrides and default network; every field is optional.
+   * @param {{ overrides?: Record<string, string>, defaultNetwork?: string, allowUnknown?: boolean }} [config] - The overrides and default network; every field is optional.
    */
   constructor (config = {}) {
     /** @private */
     this._config = config
 
     /**
-     * The routes built so far, keyed by network name.
-     *
      * @protected
      * @type {Map<string, MultiChainRoute>}
      */
@@ -89,7 +87,7 @@ export default class MultiChainRouter {
    * Finds the route for a network name.
    *
    * @param {string} [network] - The network to route to when the caller has a preference (default: 'mainnet').
-   * @returns {MultiChainRoute} The route whose client should handle the request.
+   * @returns {{ network: string, client: SuiClient, priority: number }} The route whose client should handle the request.
    * @throws {UnknownNetworkError} If the network is not known and unknown networks are not allowed.
    */
   resolve (network = 'mainnet') {
@@ -127,7 +125,7 @@ export default class MultiChainRouter {
    * @param {string} owner - The Sui address whose coins are counted.
    * @param {string[]} networks - The names of the networks to query.
    * @param {string} [coinType] - The Move type of the coin to sum (default: '0x2::sui::SUI').
-   * @returns {Promise<MultiChainBalance>} The per-network balances and their sum.
+   * @returns {Promise<{ coinType: string, perNetwork: Record<string, bigint>, total: bigint }>} The per-network balances and their sum.
    */
   async getBalanceAcross (owner, networks, coinType = '0x2::sui::SUI') {
     const perNetwork = {}

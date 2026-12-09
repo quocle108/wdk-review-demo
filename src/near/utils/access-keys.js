@@ -23,7 +23,7 @@ import { InvalidAccessKeyError } from '../errors.js'
  *
  * @typedef {Object} FunctionCallPermission
  * @property {string} receiverId - The only contract the key may call.
- * @property {string[]} methodNames - The methods the key may call; an empty list allows every method.
+ * @property {Array<string>} methodNames - The methods the key may call; an empty list allows every method.
  * @property {bigint | undefined} allowance - The yoctonear the key may still spend on gas, or undefined when unlimited.
  */
 
@@ -40,7 +40,7 @@ import { InvalidAccessKeyError } from '../errors.js'
 /**
  * The outcome of comparing the local key with the keys on chain.
  *
- * @typedef {Object} AccessKeyAudit
+ * @typedef {Object} InternalAccessKeyAudit
  * @property {number} fullAccessCount - How many keys on the account have full access.
  * @property {number} functionCallCount - How many keys are restricted to contract calls.
  * @property {boolean} localKeyRegistered - Whether the wallet's own key is among them.
@@ -57,7 +57,7 @@ import { InvalidAccessKeyError } from '../errors.js'
 /**
  * The allowance limits applied by `AccessKeyBook.buildAddKeyAction`.
  *
- * @type {AllowancePolicy}
+ * @type {{ defaultAllowance: bigint, maxAllowance: bigint }}
  */
 export const ALLOWANCE_POLICY = {
   defaultAllowance: 250_000_000_000_000_000_000_000n,
@@ -99,7 +99,7 @@ export default class AccessKeyBook {
   /**
    * Creates a view over the access keys of one account.
    *
-   * @param {NearRpcClient} client - The rpc client used to list keys.
+   * @param {Object} client - The rpc client used to list keys.
    * @param {string} accountId - The account whose keys are listed.
    */
   constructor (client, accountId) {
@@ -115,7 +115,6 @@ export default class AccessKeyBook {
      * The account whose keys are listed.
      *
      * @protected
-     * @type {string}
      */
     this._accountId = accountId
 
@@ -131,9 +130,9 @@ export default class AccessKeyBook {
      * The audit computed from the last listing.
      *
      * @protected
-     * @type {AccessKeyAudit | undefined}
+     * @type {AccessKeyAudit | null}
      */
-    this._audit = undefined
+    this._audit = null
 
     /**
      * The allowance rules in force for this book.
@@ -147,9 +146,9 @@ export default class AccessKeyBook {
      * The block hash the listing was taken at.
      *
      * @protected
-     * @type {string | undefined}
+     * @type {string | null}
      */
-    this._listedAtBlock = undefined
+    this._listedAtBlock = null
   }
 
   /**
@@ -172,7 +171,7 @@ export default class AccessKeyBook {
    * Counts the keys by kind and checks whether a given key is registered.
    *
    * @param {string} localPublicKey - The public key the wallet signs with.
-   * @returns {Promise<AccessKeyAudit>} The per-kind counts and the registration flag.
+   * @returns {Promise<{ fullAccessCount: number, functionCallCount: number, localKeyRegistered: boolean }>} The per-kind counts and the registration flag.
    */
   async audit (localPublicKey) {
     const entries = await this.list()
@@ -202,6 +201,7 @@ export default class AccessKeyBook {
 
   /**
    * Drops the stored listing so the next call reads the chain again.
+   * Reference: [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki)
    */
   invalidate () {
     this._entries = undefined

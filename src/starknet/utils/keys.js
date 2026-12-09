@@ -27,6 +27,7 @@ import { InvalidSessionPolicyError, SessionKeyExpiredError } from '../errors.js'
 /**
  * The bip-44 coin type registered for starknet.
  *
+ * @private
  * @type {number}
  */
 const STARKNET_COIN_TYPE = 9004
@@ -43,7 +44,7 @@ const STARKNET_COIN_TYPE = 9004
  * Turns a mnemonic or raw seed into a bip-32 root node.
  *
  * @param {string | Uint8Array} seed - The mnemonic words or the 64 seed bytes.
- * @param {string} [passphrase] - The optional bip-39 passphrase mixed into the seed (default: '').
+ * @param {string | undefined} passphrase - The optional bip-39 passphrase mixed into the seed (default: '').
  * @returns {HDKey} The root node of the derivation tree.
  */
 export function toRootKey (seed, passphrase = '') {
@@ -70,7 +71,7 @@ export function deriveStarkKeyPair (seed, path) {
  *
  * @param {SessionKeyPolicy} policy - The contract, selectors and expiry granted to the key.
  * @param {number} [ttlSeconds] - The lifetime used when the policy has no expiry of its own (default: 3600).
- * @returns {SessionKey} The freshly generated session key and its effective policy.
+ * @returns {{ keyPair: StarknetKeyPair, policy: SessionKeyPolicy }} The freshly generated session key and its effective policy.
  */
 export function createSessionKey (policy, ttlSeconds = 3600) {
   const privateKey = ec.starkCurve.utils.randomPrivateKey()
@@ -106,7 +107,7 @@ export function assertSessionActive (sessionKey, clockSkewSeconds = 30) {
  * Builds the domain under which an owner authorises a session key.
  *
  * @param {string} chainId - The short-string chain id of the target network.
- * @param {string} [appName] - The application name displayed in the signing prompt (default: 'session').
+ * @param {string | undefined} appName - The application name displayed in the signing prompt (default: 'session').
  * @returns {TypedDataDomainConfig} A revision-1 domain bound to the given chain.
  */
 export function sessionDomain (chainId, appName = 'session') {

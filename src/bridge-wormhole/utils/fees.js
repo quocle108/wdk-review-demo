@@ -30,7 +30,7 @@
  *
  * @param {WormholeQuote} quote - The quote returned by the protocol.
  * @param {bigint} [redeemGasCost] - The estimated cost of a manual redeem on the target chain (default: 0n).
- * @returns {BridgeFeeSummary} The fees grouped by chain and asset.
+ * @returns {{ sourceNative: bigint, tokenDeducted: bigint, destinationNative: bigint }} The fees grouped by chain and asset.
  */
 export function summarizeFees (quote, redeemGasCost = 0n) {
   return {
@@ -56,7 +56,7 @@ export function padRelayerFee (fee, marginBps = 250) {
  *
  * @param {bigint} amount - The amount being bridged.
  * @param {bigint} relayerFee - The relayer fee for the route.
- * @param {number} [maxFeeShare] - The largest fraction of the amount the fee may take (default: 0.1).
+ * @param {number | undefined} maxFeeShare - The largest fraction of the amount the fee may take (default: 0.1).
  * @returns {boolean} True when the fee would eat more than the allowed share.
  */
 export function isDust (amount, relayerFee, maxFeeShare = 0.1) {
@@ -79,7 +79,7 @@ export function convertFee (fee, price, precision = 8) {
 /**
  * Formats a fee summary as a single line for logs.
  *
- * @param {BridgeFeeSummary} summary - The fees to describe.
+ * @param {{ sourceNative: bigint, tokenDeducted: bigint, destinationNative: bigint }} summary - The fees to describe.
  * @param {string} [nativeSymbol] - The ticker of the source chain's native token (default: 'ETH').
  * @returns {string} A readable description of the fees.
  */

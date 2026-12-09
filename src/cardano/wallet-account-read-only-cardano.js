@@ -27,7 +27,7 @@ import { AddressNotFoundError } from './errors.js'
 /**
  * The lovelace and native-asset totals held by an address.
  *
- * @typedef {Object} CardanoBalance
+ * @typedef {object} CardanoBalance
  * @property {bigint} lovelace - The ada balance, in lovelace.
  * @property {Map<string, bigint>} assets - The native-asset amounts keyed by `policyId + assetNameHex`.
  */
@@ -43,8 +43,6 @@ import { AddressNotFoundError } from './errors.js'
  */
 
 /**
- * The chain tip as seen by the provider.
- *
  * @typedef {Object} CardanoTip
  * @property {number} slot - The absolute slot of the newest block.
  * @property {number} epoch - The epoch the newest block belongs to.
@@ -64,7 +62,7 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
    * Creates a read-only cardano account for a payment address.
    *
    * @param {string} address - The bech32 base or enterprise address to inspect.
-   * @param {CardanoReadOnlyConfig} config - The provider and network settings.
+   * @param {CardanoReadOnlyConfig} config - The only's config.
    */
   constructor (address, config) {
     super(address, config)
@@ -81,7 +79,6 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
      * The blockfrost client, created the first time the chain is queried.
      *
      * @protected
-     * @type {BlockfrostClient | undefined}
      */
     this._provider = undefined
 
@@ -97,7 +94,7 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
      * The unspent outputs found by the last utxo scan.
      *
      * @protected
-     * @type {Utxo[] | undefined}
+     * @type {import('./utils/utxo-selector.js').Utxo[] | undefined}
      */
     this._utxos = undefined
 
@@ -113,7 +110,7 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
      * The stake key status of the address, read on demand.
      *
      * @protected
-     * @type {StakeKeyStatus | undefined}
+     * @type {{ stakeAddress: string, registered: boolean, poolId: string | undefined, withdrawableRewards: bigint } | undefined}
      */
     this._stakeStatus = undefined
 
@@ -127,7 +124,7 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
   }
 
   /**
-   * Returns the ada balance of the address.
+   * Returns the ada balance of the address. See [RPC spec](https://ethereum.org/en/developers/docs/apis/json-rpc/).
    *
    * @returns {Promise<bigint>} The lovelace held across every unspent output.
    */
@@ -152,7 +149,7 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
   /**
    * Returns the delegation status of the stake key of the address.
    *
-   * @returns {Promise<StakeKeyStatus>} The registration, pool and reward state of the stake key.
+   * @returns {Promise<{ stakeAddress: string, registered: boolean, poolId: string | undefined, withdrawableRewards: bigint }>} The registration, pool and reward state of the stake key.
    * @throws {AddressNotFoundError} If the provider has never seen the address.
    */
   async getStakeStatus () {
@@ -193,7 +190,7 @@ export default class WalletAccountReadOnlyCardano extends WalletAccountReadOnly 
    * Returns the shared protocol parameters cache.
    *
    * @protected
-   * @returns {ProtocolParametersCache} The cache that serves the current epoch parameters.
+   * @returns {Object} The cache that serves the current epoch parameters.
    */
   _getParameters () {
     this._parameters ??= new ProtocolParametersCache(this._getProvider())

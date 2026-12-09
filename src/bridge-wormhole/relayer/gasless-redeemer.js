@@ -30,7 +30,7 @@ import { TransferAlreadyRedeemedError } from '../errors.js'
 /**
  * An ERC-4337 operation that completes a transfer from the recipient's smart account.
  *
- * @typedef {Object} RedeemUserOperation
+ * @typedef {Object} RedeemUseroperation
  * @property {string} sender - The recipient's smart account.
  * @property {bigint} nonce - The entry point nonce of the smart account.
  * @property {string} callData - The smart account call that runs completeTransfer.
@@ -50,7 +50,7 @@ import { TransferAlreadyRedeemedError } from '../errors.js'
 /**
  * Where and through which contracts the redeemer sends sponsored completeTransfer calls.
  *
- * @typedef {Object} GaslessRedeemerOptions
+ * @typedef {Object} ResolvedGaslessRedeemerOptions
  * @property {BundlerUrl} bundlerUrl - The destination chain bundler.
  * @property {string} entryPoint - The entry point the bundler serves.
  * @property {string} tokenBridgeAddress - The token bridge on the destination chain.
@@ -67,7 +67,7 @@ export class GaslessRedeemer {
   /**
    * Creates a redeemer for one destination chain.
    *
-   * @param {GaslessRedeemerOptions} options - The bundler, entry point, token bridge and paymaster data.
+   * @param {{ bundlerUrl: BundlerUrl, entryPoint: string, tokenBridgeAddress: string, paymasterAndData: string }} options - The bundler, entry point, token bridge and paymaster data.
    */
   constructor (options) {
     /**
@@ -79,6 +79,7 @@ export class GaslessRedeemer {
     this._options = options
 
     /** @private */
+
     this._submitted = new Set()
   }
 
@@ -96,7 +97,7 @@ export class GaslessRedeemer {
    *
    * @param {string} smartAccount - The recipient smart account.
    * @param {FetchedVaa} vaa - The signed transfer VAA.
-   * @param {bigint} [nonce] - The entry point nonce to use (default: 0n).
+   * @param {bigint} [nonce=0n] - The entry point nonce to use.
    * @returns {RedeemUserOperation} The operation, with an empty signature.
    */
   buildRedeemOperation (smartAccount, vaa, nonce = 0n) {
@@ -147,7 +148,7 @@ export class GaslessRedeemer {
   /**
    * Forgets submitted transfers so that they can be retried.
    *
-   * @param {number} [keep] - How many of the most recent submissions are remembered (default: 0).
+   * @param {number} [keep] How many of the most recent submissions are remembered (default: 0).
    */
   clearHistory (keep = 0) {
     const recent = [...this._submitted].slice(-keep || this._submitted.size)

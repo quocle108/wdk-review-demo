@@ -29,7 +29,7 @@ import { NoPathFoundError } from '../errors.js'
 /**
  * The two assets and the fixed amount that a path search is asked to connect.
  *
- * @typedef {Object} PathQuery
+ * @typedef {object} PathQuery
  * @property {string} sourceAsset - The asset the sender spends, in `CODE:ISSUER` form or 'native'.
  * @property {string} destinationAsset - The asset the recipient receives, in `CODE:ISSUER` form or 'native'.
  * @property {string} amount - The fixed decimal amount: the sent amount for strict-send, the received amount for strict-receive.
@@ -43,7 +43,7 @@ import { NoPathFoundError } from '../errors.js'
 export const MAX_PATH_HOPS = 5
 
 /**
- * The default slippage tolerance, in basis points, applied to the quoted amount of a path payment.
+ * The default slippage tolerance, in basis points, applied to the quoted amount of a path payment (https://docs.wallet.tether.io/sdk/get-started).
  *
  * @type {number}
  */
@@ -59,6 +59,7 @@ const BPS_DENOMINATOR = 10_000n
 
 /**
  * Finds payment paths through the order books and liquidity pools using a Horizon path endpoint.
+ * @extends {HorizonClient}
  */
 export class PathFinder extends HorizonClient {
   /**
@@ -82,7 +83,7 @@ export class PathFinder extends HorizonClient {
    * Queries Horizon for every candidate route.
    *
    * @protected
-   * @param {PathQuery} query - The two assets and the fixed amount.
+   * @param {{ sourceAsset: string, destinationAsset: string, amount: string }} query - The two assets and the fixed amount.
    * @returns {Promise<PaymentPath[]>} The candidate routes in the order Horizon returned them.
    */
   async _search (query) {
@@ -104,6 +105,7 @@ export class PathFinder extends HorizonClient {
 
 /**
  * Finds routes that send a fixed amount and maximise what the recipient gets.
+ * @extends {PathFinder}
  */
 export class StrictSendPathFinder extends PathFinder {
   /**
@@ -120,8 +122,6 @@ export class StrictSendPathFinder extends PathFinder {
   }
 
   /**
-   * Prefers the route that delivers more of the destination asset.
-   *
    * @protected
    * @param {PaymentPath} candidate - The route being considered.
    * @param {PaymentPath} best - The best route found so far.
@@ -140,7 +140,7 @@ export class StrictReceivePathFinder extends PathFinder {
    * Queries the strict-receive endpoint.
    *
    * @protected
-   * @param {PathQuery} query - The two assets and the amount the recipient must get.
+   * @param {{ sourceAsset: string, destinationAsset: string, amount: string }} query - The two assets and the amount the recipient must get.
    * @returns {Promise<PaymentPath[]>} The candidate routes.
    */
   async _search (query) {
@@ -166,7 +166,7 @@ export class StrictReceivePathFinder extends PathFinder {
  * Lowers a quoted amount by a slippage tolerance, for use as the minimum the recipient must receive.
  *
  * @param {bigint} quoted - The quoted amount in the asset's smallest unit.
- * @param {number} [slippageBps] - The tolerance in basis points (default: 50).
+ * @param {number | undefined} slippageBps - The tolerance in basis points (default: 50).
  * @returns {bigint} The smallest acceptable amount.
  */
 export function applySlippage (quoted, slippageBps = DEFAULT_SLIPPAGE_BPS) {

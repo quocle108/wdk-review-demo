@@ -17,7 +17,7 @@
 /**
  * The amounts compared by a failed coin selection.
  *
- * @typedef {Object} FundsGap
+ * @typedef {Object} InternalFundsGap
  * @property {bigint} available - The lovelace the wallet could spend.
  * @property {bigint} required - The lovelace the transaction needed.
  */
@@ -32,6 +32,7 @@
 
 /**
  * The base class of the errors thrown by the cardano wallet module.
+ * @extends Error
  */
 export class CardanoWalletError extends Error {
   /**
@@ -48,6 +49,7 @@ export class CardanoWalletError extends Error {
 
 /**
  * A provider response that carries an unexpected http status.
+ * @extends {CardanoWalletError}
  */
 export class ProviderRequestError extends CardanoWalletError {
   /**
@@ -62,7 +64,7 @@ export class ProviderRequestError extends CardanoWalletError {
     /**
      * The endpoint and status of the failed request.
      *
-     * @type {ProviderFailure}
+     * @type {Object}
      */
     this.failure = { path, status }
   }
@@ -75,7 +77,7 @@ export class ProviderRateLimitError extends CardanoWalletError {
   /**
    * Creates a rate limit error.
    *
-   * @param {string} path - The endpoint that was refused.
+   * @param {string} path
    */
   constructor (path) {
     super(`The provider refused '${path}' because the rate limit was reached.`)
@@ -89,7 +91,7 @@ export class AddressNotFoundError extends CardanoWalletError {
   /**
    * Creates an address-not-found error.
    *
-   * @param {string} address - The address that has no history.
+   * @param {string} address - The address that has no history, see https://ethereum.org/en/developers/docs/apis/json-rpc/.
    */
   constructor (address) {
     super(`The address '${address}' has no on-chain history.`)
@@ -104,7 +106,7 @@ export class InsufficientFundsError extends CardanoWalletError {
    * Creates an insufficient-funds error.
    *
    * @param {bigint} available - The lovelace the wallet could spend.
-   * @param {bigint} required - The lovelace the transaction needed.
+   * @param {bigint} required The lovelace the transaction needed.
    */
   constructor (available, required) {
     super(`Only ${available} lovelace are available but ${required} are required.`)
@@ -119,7 +121,7 @@ export class InsufficientFundsError extends CardanoWalletError {
 }
 
 /**
- * A transaction fee that is higher than the configured ceiling.
+ * Thrown if a transaction fee is higher than the configured ceiling.
  */
 export class FeeLimitExceededError extends CardanoWalletError {
   /**
@@ -135,6 +137,7 @@ export class FeeLimitExceededError extends CardanoWalletError {
 
 /**
  * The use of an account whose signing keys were already wiped from memory.
+ * @extends CardanoWalletError
  */
 export class KeyMaterialDisposedError extends CardanoWalletError {
   /**
@@ -146,7 +149,7 @@ export class KeyMaterialDisposedError extends CardanoWalletError {
 }
 
 /**
- * A stake pool which has retired or was never registered.
+ * Raised when a stake pool has retired or was never registered.
  */
 export class StakePoolRetiredError extends CardanoWalletError {
   /**
@@ -161,6 +164,7 @@ export class StakePoolRetiredError extends CardanoWalletError {
 
 /**
  * A native asset unit that no minting policy has ever produced.
+ * @extends {CardanoWalletError}
  */
 export class AssetNotFoundError extends CardanoWalletError {
   /**
@@ -174,7 +178,7 @@ export class AssetNotFoundError extends CardanoWalletError {
 }
 
 /**
- * A submitted transaction that reached its ttl slot without being included in a block.
+ * Thrown when a submitted transaction reached its ttl slot without being included in a block.
  */
 export class TransactionExpiredError extends CardanoWalletError {
   /**

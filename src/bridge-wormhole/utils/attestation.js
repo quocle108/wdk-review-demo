@@ -26,7 +26,7 @@ import { toUniversalAddress } from './addresses.js'
 /**
  * Where a wrapped version of a token lives on a foreign chain.
  *
- * @typedef {Object} WrappedAssetInfo
+ * @typedef {Object} PendingWrappedAssetInfo
  * @property {WormholeChainId} chain - The chain that holds the wrapped token.
  * @property {string} address - The wrapped token contract, or the zero address if not yet created.
  * @property {boolean} exists - True once the asset has been attested and created.
@@ -49,7 +49,7 @@ const ATTEST_ABI = [
 /**
  * Attests a token's metadata so that it can be bridged as a wrapped asset.
  *
- * @param {Signer} signer - The signer that pays for the attestation.
+ * @param {import('ethers').Signer} signer - The signer that pays for the attestation.
  * @param {string} tokenBridge - The token bridge on the token's home chain.
  * @param {string} token - The token to attest.
  * @param {bigint} messageFee - The core bridge message fee.
@@ -82,7 +82,7 @@ export async function findWrappedAsset (signer, tokenBridge, meta, currentChain)
 /**
  * Creates the wrapped asset on a foreign chain from a signed attestation VAA.
  *
- * @param {Signer} signer - The signer on the foreign chain.
+ * @param {Object} signer - The signer on the foreign chain.
  * @param {string} tokenBridge - The token bridge on the foreign chain.
  * @param {Uint8Array} vaa - The signed attestation.
  * @param {number} [gasLimit] - A fixed gas limit, since estimation of createWrapped is unreliable on some chains (default: 1_500_000).
@@ -114,7 +114,7 @@ export function assetMetaFor (token, chain, decimals, symbol, name = '') {
  *
  * @param {OnChainAssetMeta} attested - The metadata decoded from the VAA.
  * @param {OnChainAssetMeta} expected - The metadata the wallet computed locally.
- * @param {boolean} [ignoreName] - Skip the name comparison, since some tokens change their name (default: true).
+ * @param {boolean} [ignoreName]
  * @returns {boolean} True if the attested metadata matches.
  */
 export function matchesExpected (attested, expected, ignoreName = true) {

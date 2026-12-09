@@ -26,7 +26,7 @@ import { PaymasterRejectedError, PaymasterTimeoutError, UnsignedUserOperationErr
 /**
  * An exchange rate the paymaster offers for refunding gas in an alternative token.
  *
- * @typedef {Object} PaymasterTokenQuote
+ * @typedef {Object} CachedPaymasterTokenQuote
  * @property {string} token - The gas token being quoted.
  * @property {bigint} priceInStrk - The amount of STRK one whole token is worth.
  * @property {number} decimals - The decimals of the gas token.
@@ -42,8 +42,6 @@ import { PaymasterRejectedError, PaymasterTimeoutError, UnsignedUserOperationErr
  */
 
 /**
- * A minimal json-rpc client for SNIP-29 starknet paymasters.
- *
  * @see https://github.com/starknet-io/SNIPs
  */
 export class PaymasterClient {
@@ -57,7 +55,7 @@ export class PaymasterClient {
      * The endpoint every json-rpc request is posted to.
      *
      * @protected
-     * @type {BundlerUrl}
+     * @type {Bundlerurl}
      */
     this._url = options.url
 
@@ -65,6 +63,7 @@ export class PaymasterClient {
     this._apiKey = options.apiKey
 
     /** @private */
+
     this._timeout = options.timeout ?? 15_000
 
     /** @private */
@@ -74,7 +73,7 @@ export class PaymasterClient {
   /**
    * The endpoint of the paymaster this client talks to.
    *
-   * @type {BundlerUrl}
+   * @type {Bundlerurl}
    */
   get url () {
     return this._url
@@ -100,7 +99,7 @@ export class PaymasterClient {
    * Lists the tokens the paymaster accepts as gas payment, with their current prices.
    *
    * @param {boolean} [includeInactive] - Also return tokens that are temporarily disabled (default: false).
-   * @returns {Promise<PaymasterTokenQuote[]>} The supported gas tokens and their STRK exchange rates.
+   * @returns {Promise<Array<PaymasterTokenQuote>>} The supported gas tokens and their STRK exchange rates.
    */
   async getSupportedTokens (includeInactive = false) {
     const tokens = await this._call('paymaster_getSupportedTokens', [])
@@ -133,8 +132,7 @@ export class PaymasterClient {
    *
    * @param {SponsoredUserOperation} operation - The operation, signed by the account owner.
    * @returns {Promise<UserOperationReceipt>} The relayed transaction hash and the gas token amount charged.
-   * @throws {UnsignedUserOperationError} If the operation has not been signed yet.
-   * @throws {PaymasterRejectedError} If the paymaster refuses the operation.
+   * @throws {UnsignedUserOperationError} If the operation has not been signed yet, or the paymaster refuses the operation.
    */
   async executeUserOperation (operation) {
     if (!operation.signature) {
@@ -181,7 +179,7 @@ export class PaymasterClient {
    *
    * @param {string} trackingId - The id returned when the operation was built.
    * @param {number} [timeoutMs] - The total time allowed before the wait is abandoned (default: 60000).
-   * @param {number} [intervalMs] - The pause between two polls, in milliseconds (default: 1500).
+   * @param {number | undefined} intervalMs - The pause between two polls, in milliseconds (default: 1500).
    * @returns {Promise<UserOperationStatus>} The first non-pending status reported for the operation.
    * @throws {PaymasterTimeoutError} If the operation is still pending when the timeout elapses.
    */

@@ -21,7 +21,7 @@
 /**
  * The addresses of the fee-capable tokens deployed on one starknet network.
  *
- * @typedef {Object} OnChainContractSet
+ * @typedef {Object} OnchainContractSet
  * @property {string} strk - The STRK fee token contract.
  * @property {string} eth - The bridged ETH contract.
  * @property {string} usdt - The bridged USDt contract.
@@ -37,7 +37,7 @@ export const DEFAULT_ACCOUNT_CLASS_HASH = '0x061dac032f228abef9c6626f99501523309
 /**
  * The fee token addresses on starknet mainnet.
  *
- * @type {OnChainContractSet}
+ * @type {OnchainContractSet}
  */
 export const MAINNET_TOKENS = {
   strk: '0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d',
@@ -55,7 +55,7 @@ export const DEFAULT_PAYMASTER_URL = 'https://starknet.paymaster.avnu.fi'
 /**
  * The domain the wallet uses when it signs plain messages for itself.
  *
- * @type {TypedDataDomainConfig}
+ * @type {TypeddataDomainConfig}
  */
 export const WALLET_SIGNING_DOMAIN = Object.freeze({
   name: 'wdk-wallet-starknet',
@@ -84,11 +84,7 @@ export const BUILTIN_MULTI_CHAIN_TOKENS = [
   }
 ]
 
-/**
- * The magic felt returned by is_valid_signature for a valid signature, 'VALID' as a short string.
- *
- * @type {string}
- */
+/** @type {string} */
 export const VALID_SIGNATURE_MAGIC = '0x56414c4944'
 
 /**

@@ -29,7 +29,7 @@
  *
  * @param {string} text - The amount as typed, such as "12.5".
  * @param {number} [decimals] - The decimals of the token being parsed (default: 18).
- * @param {boolean} [allowTruncation] - Drop excess fractional digits instead of returning null (default: false).
+ * @param {boolean | undefined} allowTruncation - Drop excess fractional digits instead of returning null (default: false).
  * @returns {bigint | null} The amount in base units, or null if the text has too many decimals.
  */
 export function parseAmount (text, decimals = 18, allowTruncation = false) {
@@ -58,7 +58,7 @@ export function splitAmount (amount, decimals = 6) {
  * Sums the amounts of several bridge deposits that are still waiting to be claimed.
  *
  * @param {MultiChainDeposit[]} deposits - The deposits to add up.
- * @param {string | null} [token] - Only count deposits of this token, or every deposit when null (default: null).
+ * @param {string | null} [token=null] - Only count deposits of this token, or every deposit when null.
  * @returns {bigint} The total amount, in base units.
  */
 export function totalPending (deposits, token = null) {
@@ -82,7 +82,7 @@ export function percentOf (amount, percent = 100) {
  * Subtracts a reserve kept for gas from a native balance before a "send max".
  *
  * @param {bigint} balance - The native balance, in wei.
- * @param {bigint} [gasReserve] - The amount left behind to pay for future transactions (default: 50000000000000n).
+ * @param {bigint | undefined} gasReserve - The amount left behind to pay for future transactions (default: 50000000000000n).
  * @returns {bigint} The spendable amount, never negative.
  */
 export function spendable (balance, gasReserve = 50000000000000n) {

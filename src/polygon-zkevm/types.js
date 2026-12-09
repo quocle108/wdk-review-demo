@@ -28,7 +28,7 @@
  *
  * @typedef {Object} PolygonZkevmWalletConfig
  * @property {string} [provider] - The json-rpc url of a polygon zkevm node.
- * @property {BundlerUrl} [bundlerUrl] - The erc-4337 bundler used for smart account transactions.
+ * @property {Bundlerurl} [bundlerUrl] - The erc-4337 bundler used for smart account transactions.
  * @property {string} [entryPointAddress] - The entry point contract the bundler is bound to.
  * @property {string} [paymasterAddress] - A verifying paymaster that sponsors gas.
  * @property {number | bigint} [transferMaxFee] - The highest fee, in wei, any transfer may cost.
@@ -47,7 +47,7 @@
 /**
  * A packed erc-4337 v0.7 user operation.
  *
- * @typedef {Object} UserOperation
+ * @typedef {Object} Useroperation
  * @property {string} sender - The smart account sending the operation.
  * @property {bigint} nonce - The entry point nonce, including the key in its upper bits.
  * @property {string} callData - The encoded call the smart account executes.
@@ -72,7 +72,7 @@
 /**
  * The outcome of a user operation once it has been mined.
  *
- * @typedef {Object} UserOperationReceipt
+ * @typedef {Object} UseroperationReceipt
  * @property {string} userOpHash - The hash that identifies the operation.
  * @property {string} transactionHash - The bundle transaction that included it.
  * @property {boolean} success - Whether the inner call succeeded.
@@ -90,7 +90,7 @@
  *
  * @typedef {Object} OnChainBatchInfo
  * @property {number} number - The batch number assigned by the sequencer.
- * @property {OnChainFinality} finality - How far the batch has progressed towards l1 finality.
+ * @property {OnchainFinality} finality - How far the batch has progressed towards l1 finality.
  * @property {string | undefined} sendSequencesTxHash - The l1 transaction that sequenced the batch, once virtual.
  * @property {string | undefined} verifyBatchTxHash - The l1 transaction that proved the batch, once verified.
  */
@@ -108,7 +108,7 @@
 /**
  * A bridge deposit that has been made on its origin network and awaits its claim.
  *
- * @typedef {Object} MultiChainDeposit
+ * @typedef {Object} MultichainDeposit
  * @property {MultiChainRoute} route - The networks and token involved.
  * @property {bigint} amount - The amount deposited into the bridge.
  * @property {number} depositCount - The leaf index of the deposit in the exit tree.

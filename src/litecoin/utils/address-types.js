@@ -31,9 +31,6 @@ import { InvalidLitecoinAddressError } from '../errors.js'
  */
 
 /**
- * The legacy p2sh version byte (0x05) that early litecoin wallets shared with bitcoin. Addresses using it
- * start with '3' and are still accepted on input, then rewritten to the 'M' form.
- *
  * @type {number}
  */
 export const LEGACY_SCRIPT_HASH_VERSION = 0x05
@@ -53,6 +50,7 @@ export const SCRIPT_TYPES = Object.freeze({
 /**
  * The witness version used by taproot outputs.
  *
+ * @private
  * @internal
  * @type {number}
  */
@@ -67,7 +65,7 @@ export class LitecoinAddress {
    * Wraps an address string.
    *
    * @param {string} value - The address as the user entered it.
-   * @param {Network} [network] - The network the address must belong to (default: mainnet).
+   * @param {Network | undefined} network - The network the address must belong to (default: mainnet).
    */
   constructor (value, network = LITECOIN_MAINNET) {
     /**
@@ -82,7 +80,7 @@ export class LitecoinAddress {
      * The network the address was validated against.
      *
      * @protected
-     * @type {Network}
+     * @type {import('bitcoinjs-lib').Network}
      */
     this._network = network
   }
@@ -99,7 +97,7 @@ export class LitecoinAddress {
   /**
    * Size and dust facts for the address's script type.
    *
-   * @type {ScriptTypeInfo}
+   * @type {{ name: string, inputVbytes: number, dustLimit: bigint }}
    */
   get scriptType () {
     throw new TypeError('Subclasses must report their script type.')
@@ -118,6 +116,7 @@ export class LitecoinAddress {
 /**
  * A legacy pay-to-public-key-hash address, starting with 'L' on mainnet.
  */
+
 export class P2pkhAddress extends LitecoinAddress {
   /**
    * Size and dust facts for p2pkh outputs.
@@ -132,6 +131,7 @@ export class P2pkhAddress extends LitecoinAddress {
 /**
  * A pay-to-script-hash address ('M…'), almost always a nested segwit wrapper in practice.
  */
+
 export class P2shAddress extends LitecoinAddress {
   /**
    * Size and dust facts for nested segwit outputs.
@@ -146,6 +146,7 @@ export class P2shAddress extends LitecoinAddress {
 /**
  * A p2sh address written with the old '3' version byte. It is converted to the 'M' form on construction so
  * the rest of the wallet only sees one encoding.
+ * Reference: [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)
  */
 export class LegacyP2shAddress extends P2shAddress {
   /**
@@ -168,6 +169,7 @@ export class LegacyP2shAddress extends P2shAddress {
 
 /**
  * A native segwit v0 address ('ltc1q…'), the wallet's default receive type.
+ * @extends {LitecoinAddress}
  */
 export class P2wpkhAddress extends LitecoinAddress {
   /**
@@ -183,6 +185,7 @@ export class P2wpkhAddress extends LitecoinAddress {
 /**
  * A taproot address ('ltc1p…'). Litecoin activated taproot alongside mweb, so these can be paid to but the
  * wallet doesn't derive them itself.
+ * @extends LitecoinAddress
  */
 export class P2trAddress extends LitecoinAddress {
   /**
@@ -199,6 +202,7 @@ export class P2trAddress extends LitecoinAddress {
    *
    * @type {number}
    */
+
   get witnessVersion () {
     return TAPROOT_WITNESS_VERSION
   }
