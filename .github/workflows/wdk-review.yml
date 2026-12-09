@@ -1,0 +1,62 @@
+# WDK review: a small fine-tuned model reviews the JSDoc and unit tests a pull request changes.
+# Findings appear as warnings on the PR's lines and as a table in the job summary.
+# The model file comes from a release of this repo (MODEL_RELEASE), split into parts because of GitHub's 2 GB limit.
+name: WDK review
+
+on:
+  pull_request:
+    paths: ["src/**.js", "index.js", "test*/**.test.js"]
+  workflow_dispatch:            # run by hand: reviews every chunk in the repo
+
+permissions:
+  contents: read
+
+env:
+  MODEL_RELEASE: model-v6       # change when a new model is published (also the cache key)
+  OLLAMA_VERSION: 0.40.19
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # the diff needs the base commit
+
+      - name: Cache model file
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/wdk-model
+          key: wdk-review-${{ env.MODEL_RELEASE }}
+
+      - name: Download model from the release
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ~/wdk-model && cd ~/wdk-model
+          gh release download "$MODEL_RELEASE" --repo "$GITHUB_REPOSITORY" --pattern 'wdk-review.gguf.part-*'
+          cat wdk-review.gguf.part-* > wdk-review.gguf && rm wdk-review.gguf.part-*
+          ls -la
+
+      - name: Install Ollama and load the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=$OLLAMA_VERSION sh
+          curl -s http://localhost:11434/api/version || { (ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5; }
+          printf 'FROM %s\nPARAMETER temperature 0\nPARAMETER num_ctx 4096\n' ~/wdk-model/wdk-review.gguf > Modelfile
+          ollama create wdk-review -f Modelfile
+          nproc; free -g
+
+      - name: Review changed chunks
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 .github/wdk-review/review_pr.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --model wdk-review
+
+      - name: Review every chunk
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 .github/wdk-review/review_pr.py --all --model wdk-review
