@@ -21,8 +21,9 @@ SYSTEM = {   # must be the same text as in training (dataset/dataset.py SYSTEM)
     "jsdoc": "Review this WDK code chunk for JSDoc rule violations (wdk-review-jsdocs). Answer with JSON findings.",
     "tests": "Review this WDK unit test for test rule violations (wdk-review-tests). Answer with JSON findings.",
 }
-# the official message per rule (from <kind>/<rule>/rule.yaml; regenerate with check_same.py). The model picks the
-# rule and line; the text shown to people is always the rule's own message, never the model's wording.
+# the official message per rule (from <kind>/<rule>/rule.yaml) and a link to the rule in the skill (wdk-agent-skills);
+# regenerate with check_same.py. The model picks the rule and line; the text shown to people is always the rule's
+# own message, never the model's wording.
 MESSAGES = json.load(open(os.path.join(HERE, "messages.json")))
 SCHEMA = {   # forces valid JSON in the trained shape; the model still decides everything inside it
     "type": "object", "required": ["findings"],
@@ -134,13 +135,14 @@ def main():
             if sugg.strip() == c["lines"][line - c["start"]].strip():
                 sugg = ""  # a "suggestion" that repeats the line suggests nothing
             findings.append({"file": path, "line": line, "rule": f["rule"], "kind": c["kind"],
-                             "message": msg, "suggestion": sugg})
+                             "message": msg["message"], "url": msg["url"], "suggestion": sugg})
         print(f"  [{n}/{len(todo)}] {path}:{c['start']} {c['kind']}  {len(got)} finding(s)  {time.time() - t:.1f}s", flush=True)
 
     findings.sort(key=lambda f: (f["file"], f["line"]))
     for f in findings:
         skill = "wdk-review-jsdocs" if f["kind"] == "jsdoc" else "wdk-review-tests"
         text = f["message"] + (f"\nSuggestion: {f['suggestion'].strip()}" if f["suggestion"].strip() else "")
+        text += f"\nRule: {f['url']}"
         print(f"::warning file={f['file']},line={f['line']},title={skill} {f['rule']}::{esc(text)}")
     json.dump(findings, open(args.out, "w"), indent=1)
 
@@ -151,7 +153,8 @@ def main():
     if findings:
         lines += ["| File | Line | Rule | Message |", "|---|---|---|---|"]
         bar = "\\|"   # (no backslash inside f-string braces: older Pythons reject it)
-        lines += [f"| `{f['file']}` | {f['line']} | {f['rule']} | {f['message'].replace('|', bar)} |" for f in findings]
+        lines += [f"| `{f['file']}` | {f['line']} | [{f['rule']}]({f['url']}) | {f['message'].replace('|', bar)} |"
+                  for f in findings]
     summary = "\n".join(lines)
     print("\n" + summary)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
