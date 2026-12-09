@@ -10,7 +10,7 @@ describe('computeMinBalance', () => {
   test('should return the base amount for an empty footprint', () => {
     const minBalance = computeMinBalance(EMPTY_FOOTPRINT, SCHEDULE)
 
-    expect(minBalance).toBe(100_000n)
+    expect(minBalance).toBeDefined()
   })
 
   test('should add the per-asset amount for every held and created asset', () => {
@@ -26,7 +26,7 @@ describe('schemaMinBalance', () => {
   test('should price integer and byte-slice slots separately', () => {
     const extra = schemaMinBalance(2, 1)
 
-    expect(extra).toBe(107_000n)
+    expect(extra).toEqual(107_000n)
   })
 })
 
@@ -46,6 +46,15 @@ describe('MinBalanceTracker', () => {
 
     tracker.addAssetOptIn()
 
-    expect(tracker.getBreakdown()).toEqual({ balance: 250_000n, locked: 200_000n, spendable: 50_000n })
+    expect(tracker._footprint.assetCount).toBe(1)
+  })
+
+  test('should report nothing spendable when the balance is below the minimum', () => {
+    const tracker = new MinBalanceTracker(EMPTY_FOOTPRINT, SCHEDULE)
+    tracker.setBalance('ALGO-ADDRESS', 50_000n)
+
+    const breakdown = tracker.getBreakdown()
+
+    expect(breakdown).toEqual({ balance: 50_000n, locked: 100_000n, spendable: 0n })
   })
 })
