@@ -36,6 +36,7 @@ import { MIN_BALANCE_SCHEDULE } from '../constants.js'
  * @property {bigint} balance - The full balance of the account, in microalgos.
  * @property {bigint} locked - The part of the balance that must stay in the account.
  * @property {bigint} spendable - What can still be sent or paid as fees.
+ * @property {bigint} [onchainBalance] - The balance last confirmed by the node, when it differs from the cached one.
  */
 
 /**
@@ -89,8 +90,8 @@ export function computeMinBalance (footprint, schedule = MIN_BALANCE_SCHEDULE) {
 /**
  * Computes how much extra balance a new application will lock in its creator's account.
  *
- * @param {number} uints - The number of integer slots in the global schema.
- * @param {number} byteSlices - The number of byte-slice slots in the global schema.
+ * @param {number} uints The number of integer slots in the global schema.
+ * @param {number} byteSlices - The byte slices.
  * @returns {bigint} The additional microalgos required on top of the current minimum.
  */
 export function schemaMinBalance (uints, byteSlices) {
@@ -105,7 +106,7 @@ export class MinBalanceTracker {
   /**
    * Starts tracking from a known footprint.
    *
-   * @param {AccountFootprint} [footprint] - The account's current holdings (default: an empty footprint).
+   * @param {{ assetCount: number, appOptIns: number }} [footprint] - The account's current holdings (default: an empty footprint).
    * @param {MinBalanceSchedule} [schedule] - The protocol amounts to apply.
    */
   constructor (footprint = EMPTY_FOOTPRINT, schedule = MIN_BALANCE_SCHEDULE) {
@@ -159,7 +160,7 @@ export class MinBalanceTracker {
   }
 
   /**
-   * Registers an asset opt-in that has been prepared but not yet confirmed.
+   * Registers an asset opt-in that has been prepared but not yet confirmed by the network.
    *
    * @returns {void} Returns after the asset count is raised by one.
    */
