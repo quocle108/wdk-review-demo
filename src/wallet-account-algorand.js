@@ -31,7 +31,7 @@ import { FeeLimitError, SignerUnavailableError } from './errors.js'
 /**
  * The ed25519 key material derived for one account.
  *
- * @typedef {Object} AlgorandKeyPair
+ * @typedef {object} AlgorandKeyPair
  * @property {Uint8Array} publicKey - The 32-byte ed25519 public key that the address encodes.
  * @property {Uint8Array} secretKey - The 64-byte ed25519 secret key, wiped by {@link dispose}.
  */
@@ -39,7 +39,7 @@ import { FeeLimitError, SignerUnavailableError } from './errors.js'
 /**
  * A request to move signing authority to another key, held until its transaction is confirmed.
  *
- * @typedef {Object} RekeyIntent
+ * @typedef {Object} TmpRekeyIntent
  * @property {string} newSigner - The address whose key will control the account after the rekey.
  * @property {bigint} requestedAtRound - The round in which the rekey was prepared.
  */
@@ -51,27 +51,25 @@ import { FeeLimitError, SignerUnavailableError } from './errors.js'
  * @property {bigint} appId - The application to call.
  * @property {Uint8Array[]} [args] - The raw arguments passed to the program.
  * @property {bigint[]} [foreignAssets] - Assets the program must be able to read.
- * @property {'noop' | 'optin' | 'closeout'} [onComplete] - What happens to the account's local state after the call (default: 'noop').
+ * @property {'noop' | 'optin' | 'closeout'} [onComplete='noop'] - What happens to the account's local state after the call.
  */
 
 /**
  * The receipt the account keeps for an atomic group it has handed to the node.
  *
  * @typedef {Object} SubmittedGroup
- * @property {string[]} txIds - The ids of every transaction in the group, in submission order.
+ * @property {Array<string>} txIds - The ids of every transaction in the group, in submission order.
  * @property {bigint} totalFee - The fees paid by the group, in microalgos.
  */
 
 /**
- * The hardened account level of the derivation path; zero selects the first account of a seed.
- *
  * @typedef {number} AccountIndex
  */
 
 /**
  * An Algorand account that can sign: payments, ASA opt-ins, application calls, atomic groups and rekeys.
  *
- * @implements {IWalletAccount<AlgorandSignedTransaction>}
+ * @implements {IWalletAccount}
  */
 export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand {
   /**
@@ -79,7 +77,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    *
    * @param {Uint8Array} seed - The wallet's master seed.
    * @param {AccountIndex} index - The account number within the BIP-44 tree.
-   * @param {AlgorandWalletConfig} [config] - The node and fee settings.
+   * @param {AlgorandWalletConfig | undefined} config - The node and fee settings.
    */
   constructor (seed, index, config = {}) {
     const keyPair = WalletAccountAlgorand._derive(seed, index)
@@ -90,12 +88,11 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
      * The signing keys of the account; cleared when the account is disposed.
      *
      * @protected
-     * @type {AlgorandKeyPair | undefined}
      */
     this._keyPair = keyPair
 
     /**
-     * The derivation path the keys came from, e.g. "m/44'/283'/0'/0'/0'".
+     * The path.
      *
      * @protected
      * @type {string}
@@ -106,20 +103,15 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
      * A rekey that has been prepared but whose transaction has not been confirmed yet.
      *
      * @protected
-     * @type {RekeyIntent | undefined}
+     * @type {{ newSigner: string, requestedAtRound: bigint } | undefined}
      */
     this._rekeyIntent = undefined
 
-    /**
-     * The outcome of the last atomic group this account submitted.
-     *
-     * @protected
-     * @type {SubmittedGroup | undefined}
-     */
+    /** @protected @type {SubmittedGroup | undefined} */
     this._lastGroup = undefined
 
     /**
-     * The id of the most recent single transaction, used for quick status lookups.
+     * The last tx id.
      *
      * @protected
      * @type {string | undefined}
@@ -130,13 +122,13 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
      * The account number inside the derivation tree, copied for logging and key rotation.
      *
      * @protected
-     * @type {AccountIndex | undefined}
+     * @type {AccountIndex | null}
      */
-    this._accountIndex = undefined
+    this._accountIndex = null
   }
 
   /**
-   * The BIP-44 path the account's keys were derived from.
+   * The BIP-44 path the account's keys were derived from. See [RPC spec](https://ethereum.org/en/developers/docs/apis/json-rpc/).
    *
    * @type {string}
    */
@@ -149,8 +141,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    *
    * @param {AlgorandTransaction} tx - The recipient, amount and optional note.
    * @returns {Promise<TransactionResult>} The transaction id and the fee paid.
-   * @throws {FeeLimitError} If the fee exceeds the configured transfer limit.
-   * @throws {SignerUnavailableError} If the account has been disposed.
+   * @throws {FeeLimitError} If the fee exceeds the configured transfer limit, or the account has been disposed.
    */
   async sendTransaction (tx) {
     const result = await this._submit([{ kind: 'pay', from: await this.getAddress(), to: tx.to, microalgos: BigInt(tx.value) }])
@@ -164,7 +155,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    * Opts the account into an ASA so it can receive it.
    *
    * @param {bigint} assetId - The asset to opt into.
-   * @returns {Promise<TransactionResult>} The id of the zero-amount transfer and its fee.
+   * @returns {Promise<import('@tetherto/wdk-wallet').TransactionResult>} The id of the zero-amount transfer and its fee.
    * @throws {SignerUnavailableError} If the account has been disposed.
    */
   async optIn (assetId) {
@@ -180,7 +171,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    * Calls an application with the given arguments.
    *
    * @param {AppCallOptions} options - The application, its arguments and the referenced assets.
-   * @returns {Promise<TransactionResult>} The id of the application call and its fee.
+   * @returns {Promise<import('@tetherto/wdk-wallet').TransactionResult>} The id of the application call and its fee.
    * @throws {SignerUnavailableError} If the account has been disposed.
    */
   async callApp (options) {
@@ -193,7 +184,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    * Hands control of the account to another key; the address stays the same.
    *
    * @param {string} newSigner - The address whose key will sign for this account from now on.
-   * @returns {Promise<RekeyIntent>} The prepared rekey, kept until it confirms.
+   * @returns {Promise<{ newSigner: string, requestedAtRound: bigint }>} The prepared rekey, kept until it confirms.
    * @throws {SignerUnavailableError} If the account has been disposed.
    */
   async rekeyTo (newSigner) {
@@ -205,8 +196,6 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
   }
 
   /**
-   * Wipes the secret key from memory.
-   *
    * @returns {void} Returns once the key bytes are zeroed and signing is no longer possible.
    */
   dispose () {
@@ -220,8 +209,7 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
    * @protected
    * @param {GroupLeg[]} legs - The legs to execute together.
    * @returns {Promise<SubmittedGroup>} The ids of the submitted transactions and their combined fee.
-   * @throws {FeeLimitError} If the combined fee exceeds the configured limit.
-   * @throws {SignerUnavailableError} If the account has been disposed.
+   * @throws {FeeLimitError} If the combined fee exceeds the configured limit, or the account has been disposed.
    */
   async _submit (legs) {
     if (!this._keyPair) {
@@ -246,7 +234,6 @@ export default class WalletAccountAlgorand extends WalletAccountReadOnlyAlgorand
     return this._lastGroup
   }
 
-  /** @private */
   static _derive (seed, index) {
     const material = algosdk.mnemonicToSecretKey(algosdk.secretKeyToMnemonic(seed.slice(0, 32)))
 

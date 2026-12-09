@@ -23,7 +23,7 @@ import { UnknownAssetError } from './errors.js'
  *
  * @typedef {Object} AsaParams
  * @property {bigint} id - The numeric identifier of the asset on chain.
- * @property {string} unitName - The short ticker shown next to amounts (e.g. 'USDt').
+ * @property {string} unitName The short ticker shown next to amounts (e.g. 'USDt').
  * @property {string} name - The full display name chosen by the creator.
  * @property {number} decimals - How many digits of an amount belong after the decimal point.
  * @property {bigint} total - The total supply, in base units.
@@ -34,7 +34,7 @@ import { UnknownAssetError } from './errors.js'
 /**
  * One account's position in a single ASA, as reported by the node's asset holding record.
  *
- * @typedef {Object} AsaHolding
+ * @typedef {object} AsaHolding
  * @property {bigint} assetId - The asset the holding refers to.
  * @property {bigint} amount - How many base units the account holds.
  * @property {boolean} frozen - Whether the freeze address has locked these units in place.
@@ -44,29 +44,23 @@ import { UnknownAssetError } from './errors.js'
  * Restrictions on which assets the registry may look up and how much metadata it keeps in memory.
  *
  * @typedef {Object} RegistryOptions
- * @property {bigint[]} [allowList] - When given, only these asset ids can be resolved; every other id is refused.
+ * @property {Array<bigint>} [allowList] - When given, only these asset ids can be resolved; every other id is refused.
  * @property {number} [maxEntries] - The largest number of asset descriptions kept in memory (default: 256).
  */
 
 /**
  * A trace of the last asset description that was dropped to stay under the memory limit.
  *
- * @typedef {Object} RegistryEviction
+ * @typedef {Object} InternalRegistryEviction
  * @property {bigint} assetId - The asset whose description was dropped from memory.
  * @property {number} evictedAt - When it was dropped, as a unix timestamp in milliseconds.
  */
 
 /**
- * An ASA index as assigned by the ledger at creation time; it can exceed 2^53, so it is kept as a bigint.
- *
  * @typedef {bigint} AssetId
  */
 
-/**
- * Well-known stablecoin assets on main net, so the wallet can describe them without a node lookup.
- *
- * @type {AsaParams}
- */
+/** @type {AsaParams} */
 export const USDT_MAINNET = {
   id: 312_769n,
   unitName: 'USDt',
@@ -77,23 +71,25 @@ export const USDT_MAINNET = {
 
 /**
  * Resolves and remembers ASA metadata, and checks whether an account can receive a given asset.
+ * Docs: https://developers.tron.network/docs/resource-model
  */
 export default class AssetRegistry {
   /**
    * Creates a registry seeded with the well-known assets.
    *
    * @param {AlgodClient} algod - The node client used for assets that are not known yet.
-   * @param {RegistryOptions} [options] - Restrictions and memory limits.
+   * @param {RegistryOptions | undefined} options - Restrictions and memory limits.
    */
   constructor (algod, options = {}) {
     /** @private */
+
     this._algod = algod
 
     /**
      * The limits and allow list this registry enforces.
      *
      * @protected
-     * @type {RegistryOptions}
+     * @type {Object}
      */
     this._options = options
 
@@ -103,13 +99,13 @@ export default class AssetRegistry {
      * @protected
      * @type {Map<string, AsaParams>}
      */
+
     this._known = new Map([[USDT_MAINNET.id.toString(), USDT_MAINNET]])
 
     /**
      * The asset most recently resolved through the node, handy when debugging stale metadata.
      *
      * @protected
-     * @type {AsaParams | undefined}
      */
     this._lastFetched = undefined
 
@@ -117,7 +113,7 @@ export default class AssetRegistry {
      * Details about the entry most recently removed to respect the memory limit.
      *
      * @protected
-     * @type {RegistryEviction | undefined}
+     * @type {{ assetId: bigint, evictedAt: number } | undefined}
      */
     this._lastEviction = undefined
 
@@ -125,13 +121,13 @@ export default class AssetRegistry {
      * The id of the asset the wallet treats as its default token, picked by {@link setDefault}.
      *
      * @protected
-     * @type {AssetId | undefined}
+     * @type {AssetId | null}
      */
-    this._defaultAsset = undefined
+    this._defaultAsset = null
   }
 
   /**
-   * Chooses the asset used when a transfer doesn't name one.
+   * Chooses the asset used when a transfer doesn't name one. See [RPC spec](https://ethereum.org/en/developers/docs/apis/json-rpc/).
    *
    * @param {AssetId} assetId - The id of an asset that the registry can resolve.
    * @returns {void} Returns once later transfers without an explicit asset will use this one.
@@ -141,8 +137,6 @@ export default class AssetRegistry {
   }
 
   /**
-   * Returns the description of an asset, asking the node if it isn't known yet.
-   *
    * @param {AssetId} assetId - The asset to describe.
    * @returns {Promise<AsaParams>} The asset's name, ticker, decimals and control addresses.
    * @throws {UnknownAssetError} If an allow list is configured and the id is not on it.
@@ -193,6 +187,7 @@ export default class AssetRegistry {
    * @param {AssetId} assetId - The asset to look for.
    * @returns {Promise<AsaHolding | undefined>} The holding, or undefined when the account has not opted in.
    */
+
   async getHolding (address, assetId) {
     try {
       const info = await this._algod._client.accountAssetInformation(address, assetId).do()
@@ -212,7 +207,7 @@ export default class AssetRegistry {
    *
    * @protected
    * @param {string} key - The decimal form of the asset id.
-   * @param {AsaParams} params - The description to keep.
+   * @param {AsaParams} params - The parameters.
    * @returns {void} Returns after the entry is stored, possibly having pushed out the oldest one.
    */
   _remember (key, params) {

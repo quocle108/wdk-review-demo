@@ -28,7 +28,7 @@ import { NodeRequestError } from '../errors.js'
  *
  * @typedef {Object} AlgodClientConfig
  * @property {string} url - The base url of the algod REST endpoint.
- * @property {string} [token] - The API token sent in the X-Algo-API-Token header (default: '').
+ * @property {string} [token=''] - The API token sent in the X-Algo-API-Token header.
  * @property {number} [port] - The port of the endpoint, when it is not part of the url (default: 443).
  * @property {RetryPolicy} [retry] - Overrides how failed requests are retried.
  */
@@ -36,7 +36,7 @@ import { NodeRequestError } from '../errors.js'
 /**
  * A point-in-time reading of how far the node has synced with the network.
  *
- * @typedef {Object} NodeHealthSnapshot
+ * @typedef {object} NodeHealthSnapshot
  * @property {bigint} lastRound - The latest round the node reported as committed.
  * @property {number} catchupTime - Milliseconds the node has spent catching up; zero when fully synced.
  * @property {number} checkedAt - The unix timestamp, in milliseconds, at which the status was read.
@@ -45,7 +45,7 @@ import { NodeRequestError } from '../errors.js'
 /**
  * What the node knows about a submitted transaction while it waits in, or has just left, the pool.
  *
- * @typedef {Object} PoolTransactionInfo
+ * @typedef {Object} PendingPoolTransactionInfo
  * @property {bigint} [confirmedRound] - The round in which the transaction was committed, if any.
  * @property {string} poolError - The reason the node dropped the transaction, or an empty string.
  * @property {bigint} [assetIndex] - The id of the asset created by the transaction, if it was an asset creation.
@@ -55,26 +55,22 @@ import { NodeRequestError } from '../errors.js'
 /**
  * A thin wrapper around the algosdk node client that adds retries and remembers the node's health.
  */
+
 export default class AlgodClient {
   /**
    * Creates a client for a single algod node.
    *
-   * @param {AlgodClientConfig} config - Where the node lives and how to authenticate with it.
+   * @param {AlgodClientConfig} config — Where the node lives and how to authenticate with it.
    */
   constructor (config) {
-    /**
-     * The settings this client was created with.
-     *
-     * @protected
-     * @type {AlgodClientConfig}
-     */
+    /** @protected @type {AlgodClientConfig} */
     this._config = config
 
     /**
      * The retry behaviour applied to every request this client sends.
      *
      * @protected
-     * @type {RetryPolicy}
+     * @type {import("../constants.js").RetryPolicy}
      */
     this._retry = config.retry ?? DEFAULT_RETRY_POLICY
 
@@ -82,7 +78,7 @@ export default class AlgodClient {
      * The underlying sdk client, built on first use so that constructing the wallet stays offline.
      *
      * @protected
-     * @type {Algodv2 | undefined}
+     * @type {import('algosdk').Algodv2 | undefined}
      */
     this._sdkClient = undefined
 
@@ -90,7 +86,6 @@ export default class AlgodClient {
      * The node status read most recently by {@link getHealth}; empty until the first call.
      *
      * @protected
-     * @type {NodeHealthSnapshot | undefined}
      */
     this._lastHealth = undefined
 
@@ -98,16 +93,16 @@ export default class AlgodClient {
      * The genesis id reported by the node, compared against the configured network on first use.
      *
      * @protected
-     * @type {string | undefined}
+     * @type {string | null}
      */
-    this._genesisId = undefined
+    this._genesisId = null
   }
 
   /**
    * The algosdk client, created lazily from the stored configuration.
    *
    * @protected
-   * @type {Algodv2}
+   * @type {import("algosdk").Algodv2}
    */
   get _client () {
     if (!this._sdkClient) {
@@ -121,7 +116,7 @@ export default class AlgodClient {
   /**
    * Reads the node's sync status and keeps a copy for later inspection.
    *
-   * @returns {Promise<NodeHealthSnapshot>} The node's latest round and catch-up state at the time of the call.
+   * @returns {Promise<{ lastRound: bigint, catchupTime: number, checkedAt: number }>} The node's latest round and catch-up state at the time of the call.
    * @throws {NodeRequestError} If the node can't be reached after all retries.
    */
   async getHealth () {
@@ -140,7 +135,7 @@ export default class AlgodClient {
   /**
    * Returns the genesis identifier the node is running on.
    *
-   * @returns {Promise<string>} The genesis id, such as 'mainnet-v1.0'.
+   * @returns {Promise<string>}
    * @throws {NodeRequestError} If the node can't be reached after all retries.
    */
   async getGenesisId () {
@@ -155,7 +150,7 @@ export default class AlgodClient {
   /**
    * Submits signed transaction bytes to the node's transaction pool.
    *
-   * @param {Uint8Array | Uint8Array[]} signed - One signed transaction, or every member of a signed atomic group.
+   * @param {Uint8Array | Array<Uint8Array>} signed - One signed transaction, or every member of a signed atomic group.
    * @returns {Promise<string>} The id of the first transaction, which is also how the group is tracked.
    * @throws {NodeRequestError} If the node rejects the submission.
    */
@@ -169,7 +164,7 @@ export default class AlgodClient {
    * Looks up a transaction that is still in, or has just left, the node's pool.
    *
    * @param {string} txId - The transaction identifier returned at submission time.
-   * @returns {Promise<PoolTransactionInfo>} The pool status, including the confirmed round once committed.
+   * @returns {Promise<{ confirmedRound?: bigint, poolError: string, assetIndex?: bigint, applicationIndex?: bigint }>} The pool status, including the confirmed round once committed.
    * @throws {NodeRequestError} If the node can't be reached after all retries.
    */
   async getPending (txId) {
@@ -189,7 +184,6 @@ export default class AlgodClient {
    * @protected
    * @template T
    * @param {() => Promise<T>} request - The node call to perform.
-   * @returns {Promise<T>} Whatever the request resolved with on its first successful attempt.
    * @throws {NodeRequestError} If every attempt failed.
    */
   async _withRetry (request) {
