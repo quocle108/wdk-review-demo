@@ -8,9 +8,11 @@ jobs:
     timeout-minutes: 120
     strategy:
       matrix:
-        model: ["granite4.2:3b", "granite4.2:8b"]
+        model: ["wdk-v6", "granite4.2:8b"]
     steps:
       - uses: actions/checkout@v7
       - run: nproc; free -g; lscpu | grep "Model name"
-      - run: curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh > /dev/null; (ollama serve > /tmp/o.log 2>&1 &); sleep 5; ollama pull ${{ matrix.model }} > /dev/null
+      - run: curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh > /dev/null; (ollama serve > /tmp/o.log 2>&1 &); sleep 5; if [ "${{ matrix.model }}" = wdk-v6 ]; then gh release download model-v6 --repo quocle108/wdk-review-demo --pattern 'wdk-review.gguf.part-*' && cat wdk-review.gguf.part-* > m.gguf && printf 'FROM ./m.gguf\n' > Mf && ollama create wdk-v6 -f Mf > /dev/null; else ollama pull ${{ matrix.model }} > /dev/null; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: python3 .github/speed/speed.py ${{ matrix.model }}
