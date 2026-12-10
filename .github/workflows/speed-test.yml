@@ -1,0 +1,16 @@
+name: Speed test (3B vs 8B)
+on:
+  push:
+    branches: [speed-test]
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        model: ["granite4.2:3b", "granite4.2:8b"]
+    steps:
+      - uses: actions/checkout@v7
+      - run: nproc; free -g; lscpu | grep "Model name"
+      - run: curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh > /dev/null; (ollama serve > /tmp/o.log 2>&1 &); sleep 5; ollama pull ${{ matrix.model }} > /dev/null
+      - run: python3 .github/speed/speed.py ${{ matrix.model }}
