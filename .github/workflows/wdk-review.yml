@@ -6,4 +6,3 @@ jobs:
   review:
     uses: quocle108/wdk-review-action/.github/workflows/review.yml@v1
     permissions: { contents: read }
-    with: { model-repo: quocle108/wdk-review-demo }   # until wdk-review-action has its own model release
