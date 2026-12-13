@@ -5,5 +5,5 @@ on:
     types: [completed]
 jobs:
   comments:
-    uses: quocle108/wdk-review-action/.github/workflows/comments.yml@v1
+    uses: quocle108/wdk-review-action/.github/workflows/comments.yml@v2
     permissions: { actions: read, pull-requests: write }
