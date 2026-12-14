@@ -6,3 +6,4 @@ jobs:
   review:
     uses: quocle108/wdk-review-action/.github/workflows/review.yml@v2
     permissions: { contents: read }
+    secrets: inherit
