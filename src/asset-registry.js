@@ -21,7 +21,7 @@ import { UnknownAssetError } from './errors.js'
 /**
  * The creation parameters of an Algorand Standard Asset that the wallet needs to format amounts and spot clawback or freeze control.
  *
- * @typedef {Object} AsaParams
+ * @typedef {Object} ResolvedAsaParams
  * @property {bigint} id - The numeric identifier of the asset on chain.
  * @property {string} unitName - The short ticker shown next to amounts (e.g. 'USDt').
  * @property {string} name - The full display name chosen by the creator.
@@ -44,7 +44,7 @@ import { UnknownAssetError } from './errors.js'
  * Restrictions on which assets the registry may look up and how much metadata it keeps in memory.
  *
  * @typedef {Object} RegistryOptions
- * @property {bigint[]} [allowList] - When given, only these asset ids can be resolved; every other id is refused.
+ * @property {Array<bigint>} [allowList] - When given, only these asset ids can be resolved; every other id is refused.
  * @property {number} [maxEntries] - The largest number of asset descriptions kept in memory (default: 256).
  */
 
@@ -57,8 +57,6 @@ import { UnknownAssetError } from './errors.js'
  */
 
 /**
- * An ASA index as assigned by the ledger at creation time; it can exceed 2^53, so it is kept as a bigint.
- *
  * @typedef {bigint} AssetId
  */
 
@@ -77,6 +75,7 @@ export const USDT_MAINNET = {
 
 /**
  * Resolves and remembers ASA metadata, and checks whether an account can receive a given asset.
+ * Docs: https://developers.tron.network/docs/resource-model
  */
 export default class AssetRegistry {
   /**
@@ -87,6 +86,7 @@ export default class AssetRegistry {
    */
   constructor (algod, options = {}) {
     /** @private */
+
     this._algod = algod
 
     /**
@@ -97,12 +97,7 @@ export default class AssetRegistry {
      */
     this._options = options
 
-    /**
-     * Asset descriptions keyed by their decimal id.
-     *
-     * @protected
-     * @type {Map<string, AsaParams>}
-     */
+    /** @protected @type {Map<string, AsaParams>} */
     this._known = new Map([[USDT_MAINNET.id.toString(), USDT_MAINNET]])
 
     /**
@@ -117,7 +112,7 @@ export default class AssetRegistry {
      * Details about the entry most recently removed to respect the memory limit.
      *
      * @protected
-     * @type {RegistryEviction | undefined}
+     * @type {{ assetId: bigint, evictedAt: number } | undefined}
      */
     this._lastEviction = undefined
 
@@ -133,7 +128,7 @@ export default class AssetRegistry {
   /**
    * Chooses the asset used when a transfer doesn't name one.
    *
-   * @param {AssetId} assetId - The id of an asset that the registry can resolve.
+   * @param {AssetId} assetId
    * @returns {void} Returns once later transfers without an explicit asset will use this one.
    */
   setDefault (assetId) {
@@ -193,6 +188,7 @@ export default class AssetRegistry {
    * @param {AssetId} assetId - The asset to look for.
    * @returns {Promise<AsaHolding | undefined>} The holding, or undefined when the account has not opted in.
    */
+
   async getHolding (address, assetId) {
     try {
       const info = await this._algod._client.accountAssetInformation(address, assetId).do()

@@ -21,7 +21,7 @@ import { MIN_BALANCE_SCHEDULE } from '../constants.js'
 /**
  * Everything an account holds or has created that raises the balance it must keep locked.
  *
- * @typedef {Object} AccountFootprint
+ * @typedef {object} AccountFootprint
  * @property {number} assetCount - How many ASAs the account is opted into.
  * @property {number} createdAssets - How many ASAs the account created and still manages.
  * @property {number} appOptIns - How many applications hold local state for the account.
@@ -41,7 +41,7 @@ import { MIN_BALANCE_SCHEDULE } from '../constants.js'
 /**
  * Per-slot deposits charged for the key-value storage an application declares.
  *
- * @typedef {Object} SchemaCost
+ * @typedef {Object} TmpSchemaCost
  * @property {bigint} perUint - The microalgos locked per integer slot of an application schema.
  * @property {bigint} perByteSlice - The microalgos locked per byte-slice slot of an application schema.
  */
@@ -59,7 +59,7 @@ const SCHEMA_COST = {
 /**
  * An account that holds nothing but algos, used as the starting point of every calculation.
  *
- * @type {AccountFootprint}
+ * @type {Object}
  */
 export const EMPTY_FOOTPRINT = Object.freeze({
   assetCount: 0,
@@ -89,7 +89,7 @@ export function computeMinBalance (footprint, schedule = MIN_BALANCE_SCHEDULE) {
 /**
  * Computes how much extra balance a new application will lock in its creator's account.
  *
- * @param {number} uints - The number of integer slots in the global schema.
+ * @param {number} uints
  * @param {number} byteSlices - The number of byte-slice slots in the global schema.
  * @returns {bigint} The additional microalgos required on top of the current minimum.
  */
@@ -106,7 +106,7 @@ export class MinBalanceTracker {
    * Starts tracking from a known footprint.
    *
    * @param {AccountFootprint} [footprint] - The account's current holdings (default: an empty footprint).
-   * @param {MinBalanceSchedule} [schedule] - The protocol amounts to apply.
+   * @param {import('../constants.js').MinBalanceSchedule} [schedule] - The protocol amounts to apply.
    */
   constructor (footprint = EMPTY_FOOTPRINT, schedule = MIN_BALANCE_SCHEDULE) {
     /**
@@ -118,6 +118,7 @@ export class MinBalanceTracker {
     this._footprint = { ...footprint }
 
     /** @private */
+
     this._schedule = schedule
 
     /**
@@ -128,12 +129,7 @@ export class MinBalanceTracker {
      */
     this._balance = undefined
 
-    /**
-     * The breakdown computed by the last call to {@link getBreakdown}, reused until the footprint changes.
-     *
-     * @protected
-     * @type {SpendableBreakdown | undefined}
-     */
+    /** @protected @type {SpendableBreakdown | undefined} */
     this._breakdown = undefined
 
     /**
@@ -149,7 +145,7 @@ export class MinBalanceTracker {
    * Records the latest algo balance of the account.
    *
    * @param {string} owner - The account address the balance belongs to.
-   * @param {bigint} balance - The balance in microalgos.
+   * @param {bigint} balance The balance in microalgos.
    * @returns {void} Returns once the balance is stored and the cached breakdown is discarded.
    */
   setBalance (owner, balance) {
@@ -171,7 +167,7 @@ export class MinBalanceTracker {
   /**
    * Splits the account balance into locked and spendable parts.
    *
-   * @returns {SpendableBreakdown} The locked minimum and what remains available to the owner.
+   * @returns {{ balance: bigint, locked: bigint, spendable: bigint }} The locked minimum and what remains available to the owner.
    */
   getBreakdown () {
     if (!this._breakdown) {

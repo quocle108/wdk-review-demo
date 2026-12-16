@@ -27,7 +27,7 @@
 /**
  * The consensus amounts from which the minimum balance of an account is derived.
  *
- * @typedef {Object} MinBalanceSchedule
+ * @typedef {object} MinBalanceSchedule
  * @property {bigint} base - The microalgos every funded account must keep, regardless of holdings.
  * @property {bigint} perAsset - The extra microalgos locked for each asset opt-in.
  * @property {bigint} perAppOptIn - The extra microalgos locked for each application the account opts into.
@@ -47,7 +47,7 @@
  * How persistent the node clients are when a request fails for transient reasons.
  *
  * @typedef {Object} RetryPolicy
- * @property {number} attempts - How many times a failed node request is tried before giving up.
+ * @property {number} attempts How many times a failed node request is tried before giving up.
  * @property {number} backoffMs - The pause, in milliseconds, before the first retry; it doubles each time.
  */
 
@@ -66,7 +66,7 @@ export const MAINNET = {
 /**
  * The connection details of the public test network, where faucets hand out free algos.
  *
- * @type {AlgorandNetworkPreset}
+ * @type {{ genesisId: string, genesisHash: string, algodUrl: string, indexerUrl: string }}
  */
 export const TESTNET = {
   genesisId: 'testnet-v1.0',
@@ -91,7 +91,7 @@ export const MIN_BALANCE_SCHEDULE = {
 /**
  * Consensus limits that the transaction builders enforce before anything reaches a node.
  *
- * @type {TransactionLimits}
+ * @type {Object}
  */
 export const TRANSACTION_LIMITS = {
   maxGroupSize: 16,
@@ -111,8 +111,6 @@ export const DEFAULT_RETRY_POLICY = {
 }
 
 /**
- * The flat fee, in microalgos, paid per transaction when the network is not congested.
- *
  * @type {bigint}
  */
 export const MIN_TXN_FEE = 1_000n
@@ -125,7 +123,7 @@ export const MIN_TXN_FEE = 1_000n
 export const ALGO_DECIMALS = 6
 
 /**
- * The derivation path prefix registered for Algorand under BIP-44 (coin type 283).
+ * The derivation path prefix registered for Algorand under BIP-44 (coin type 283) (see [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki)).
  *
  * @type {string}
  */

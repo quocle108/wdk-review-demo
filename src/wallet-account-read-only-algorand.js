@@ -34,7 +34,7 @@ import { ProviderRequiredError } from './errors.js'
  *
  * @typedef {Object} AlgorandWalletConfig
  * @property {AlgodClientConfig} [algod] - How to reach an algod node; without it the account can't query the chain.
- * @property {IndexerClientConfig} [indexer] - How to reach an indexer, needed only for transfer history.
+ * @property {import('./providers/indexer-client.js').IndexerClientConfig} [indexer] - How to reach an indexer, needed only for transfer history.
  * @property {bigint} [transferMaxFee] - The highest fee, in microalgos, a transfer may cost before it is refused.
  */
 
@@ -52,7 +52,7 @@ import { ProviderRequiredError } from './errors.js'
 /**
  * A plain algo payment as requested by a wallet user.
  *
- * @typedef {Object} AlgorandTransaction
+ * @typedef {object} AlgorandTransaction
  * @property {string} to - The receiving address.
  * @property {number | bigint} value - The microalgos to send.
  * @property {string} [note] - Free text stored in the transaction's note field.
@@ -68,7 +68,7 @@ import { ProviderRequiredError } from './errors.js'
  */
 
 /**
- * A base32 account address of 58 characters that ends in a four-byte checksum of the public key.
+ * A base32 account address of 58 characters that ends in a four-byte checksum of the public key. See [Solana docs](https://solana.com/docs/core/fees).
  *
  * @typedef {string} AlgorandAddress
  */
@@ -81,7 +81,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
    * Creates a read-only account.
    *
    * @param {AlgorandAddress} address - The account's 58-character address.
-   * @param {AlgorandWalletConfig} [config] - The node and indexer settings.
+   * @param {AlgorandWalletConfig | undefined} config - The node and indexer settings.
    */
   constructor (address, config = {}) {
     super(address)
@@ -95,7 +95,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
     this._config = config
 
     /**
-     * The algod client, present only when a node is configured.
+     * The algod.
      *
      * @protected
      * @type {AlgodClient | undefined}
@@ -114,9 +114,9 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
      * Shared suggested-parameter cache; built together with the node client on first use.
      *
      * @protected
-     * @type {SuggestedParamsCache | undefined}
+     * @type {SuggestedParamsCache | null}
      */
-    this._paramsCache = undefined
+    this._paramsCache = null
 
     /**
      * Resolves ASA metadata for balance formatting.
@@ -130,9 +130,9 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
      * The account state read most recently from the node.
      *
      * @protected
-     * @type {AlgorandAccountSnapshot | undefined}
+     * @type {AlgorandAccountSnapshot | null}
      */
-    this._snapshot = undefined
+    this._snapshot = null
 
     /**
      * Whether the account is controlled by a different key, as found by {@link getRekeyStatus}.
@@ -146,7 +146,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
      * Follows opt-ins so spendable balances can be computed without another node call.
      *
      * @protected
-     * @type {MinBalanceTracker}
+     * @type {Object}
      */
     this._minBalance = new MinBalanceTracker()
   }
@@ -166,7 +166,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
   /**
    * Returns the account's balance of an ASA.
    *
-   * @param {bigint} assetId - The asset to read.
+   * @param {bigint} assetId The asset to read.
    * @returns {Promise<bigint>} The amount in the asset's base units; zero when the account has not opted in.
    * @throws {ProviderRequiredError} If no algod node is configured.
    */
@@ -193,7 +193,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
   /**
    * Tells whether the account has been rekeyed and which key signs for it now.
    *
-   * @returns {Promise<RekeyStatus>} The rekey flag and the address whose key is authoritative.
+   * @returns {Promise<{ rekeyed: boolean, signer: string }>} The rekey flag and the address whose key is authoritative.
    * @throws {ProviderRequiredError} If no algod node is configured.
    */
   async getRekeyStatus () {
@@ -228,7 +228,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
    * Returns the cache of suggested parameters, creating it on first use.
    *
    * @protected
-   * @returns {SuggestedParamsCache} The cache shared by every transaction this account builds.
+   * @returns {Object} The cache shared by every transaction this account builds.
    * @throws {ProviderRequiredError} If no algod node is configured.
    */
   _getParamsCache () {
@@ -254,7 +254,7 @@ export default class WalletAccountReadOnlyAlgorand extends WalletAccountReadOnly
    * Fetches the account record from the node and stores it.
    *
    * @protected
-   * @returns {Promise<AlgorandAccountSnapshot>} The account state at the node's latest round.
+   * @returns {Promise<Object>} The account state at the node's latest round.
    * @throws {ProviderRequiredError} If no algod node is configured.
    */
   async _readAccount () {
